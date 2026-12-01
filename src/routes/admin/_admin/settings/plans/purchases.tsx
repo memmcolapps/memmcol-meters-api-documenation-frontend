@@ -1,6 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../../../app/AsyncState'
+import { LogPaymentFormModal } from '../../../../../app/LogPaymentFormModal'
 import {
   useAdminBillingPurchases,
   type BillingPurchaseStatus,
@@ -16,6 +17,7 @@ function BillingPurchasesPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [showModal, setShowModal] = useState(false)
   const deferredOrganisationId = useDeferredValue(organisationId.trim())
   const purchasesQuery = useAdminBillingPurchases({
     organisationId: deferredOrganisationId || undefined,
@@ -47,6 +49,13 @@ function BillingPurchasesPage() {
             View purchases made by every organization.
           </p>
         </div>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => setShowModal(true)}
+        >
+          Log Payment <PlusIcon />
+        </button>
       </header>
 
       <div className="dash-tabs" role="tablist">
@@ -227,6 +236,14 @@ function BillingPurchasesPage() {
           </>
         )}
       </AsyncState>
+
+      {showModal ? (
+        <LogPaymentFormModal
+          isSubmitting={false}
+          onClose={() => setShowModal(false)}
+          onSubmit={() => setShowModal(false)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -238,4 +255,13 @@ function formatStatus(status: BillingPurchaseStatus) {
 function formatDateTime(value: string) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  )
 }
