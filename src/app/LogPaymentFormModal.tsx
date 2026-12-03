@@ -5,8 +5,6 @@ import { useAdminOrganisations } from '../features/admin-organisations/adminOrga
 import { useAdminBillingPlans } from '../features/billing/billingPlanQueries'
 import type { LogManualBillingPurchaseInput } from '../features/billing/billingPurchaseQueries'
 
-const CUSTOM_PLAN = 'custom'
-
 export type LogPaymentFormField = 'orgId' | 'planId' | 'amount' | 'credit'
 
 export function LogPaymentFormModal({
@@ -24,7 +22,6 @@ export function LogPaymentFormModal({
 }) {
   const [organisationId, setOrganisationId] = useState('')
   const [planId, setPlanId] = useState('')
-  const [catalogPlanId, setCatalogPlanId] = useState('')
   const [amount, setAmount] = useState('')
   const [credits, setCredits] = useState('')
   const modalRef = useRef<HTMLDivElement>(null)
@@ -35,14 +32,14 @@ export function LogPaymentFormModal({
   const organisations = organisationsQuery.data?.items ?? []
   const plans = plansQuery.data?.items ?? []
 
-  const isCustomPlan = planId === CUSTOM_PLAN
+  const selectedPlan = plans.find((item) => item.id === planId)
+  const isCustomPlan = planId === 'custom' || selectedPlan?.name.toLowerCase().includes('custom')
 
   const selectPlan = (value: string) => {
     setPlanId(value)
-    if (value === CUSTOM_PLAN) return
-    setCatalogPlanId(value)
+    if (value === 'custom') return
     const plan = plans.find((item) => item.id === value)
-    if (plan) {
+    if (plan && !plan.name.toLowerCase().includes('custom')) {
       setAmount(String(plan.amount))
       setCredits(String(plan.credits))
     }
@@ -50,10 +47,9 @@ export function LogPaymentFormModal({
 
   const amountNumber = parsePaymentNumber(amount)
   const creditNumber = parsePaymentNumber(credits)
-  const selectedPlanId = planId === CUSTOM_PLAN ? catalogPlanId : planId
   const canSubmit =
     organisationId !== '' &&
-    selectedPlanId !== '' &&
+    planId !== '' &&
     amountNumber > 0 &&
     creditNumber > 0
 
@@ -61,7 +57,7 @@ export function LogPaymentFormModal({
     if (!canSubmit) return
     onSubmit({
       orgId: organisationId,
-      planId: selectedPlanId,
+      planId,
       amount: amountNumber,
       credit: creditNumber,
     })
@@ -124,7 +120,6 @@ export function LogPaymentFormModal({
                   {plan.name}
                 </option>
               ))}
-              <option value={CUSTOM_PLAN}>Custom Plan</option>
             </select>
             {fieldErrors.planId ? (
               <span className="modal-field-error" role="alert">{fieldErrors.planId}</span>
