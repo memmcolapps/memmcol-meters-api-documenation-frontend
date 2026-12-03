@@ -3,20 +3,28 @@ import { useDismiss } from './useDismiss'
 import { NigeriaFlagIcon } from './PlanFormModal'
 import { useAdminOrganisations } from '../features/admin-organisations/adminOrganisationQueries'
 import { useAdminBillingPlans } from '../features/billing/billingPlanQueries'
+import type { LogManualBillingPurchaseInput } from '../features/billing/billingPurchaseQueries'
 
 const CUSTOM_PLAN = 'custom'
 
+export type LogPaymentFormField = 'orgId' | 'planId' | 'amount' | 'credit'
+
 export function LogPaymentFormModal({
   isSubmitting = false,
+  fieldErrors = {},
+  onFieldChange,
   onClose,
   onSubmit,
 }: {
   isSubmitting?: boolean
+  fieldErrors?: Partial<Record<LogPaymentFormField, string>>
+  onFieldChange?: (field: LogPaymentFormField) => void
   onClose: () => void
-  onSubmit: () => void
+  onSubmit: (values: LogManualBillingPurchaseInput) => void
 }) {
   const [organisationId, setOrganisationId] = useState('')
   const [planId, setPlanId] = useState('')
+  const [catalogPlanId, setCatalogPlanId] = useState('')
   const [amount, setAmount] = useState('')
   const [credits, setCredits] = useState('')
   const modalRef = useRef<HTMLDivElement>(null)
@@ -32,6 +40,7 @@ export function LogPaymentFormModal({
   const selectPlan = (value: string) => {
     setPlanId(value)
     if (value === CUSTOM_PLAN) return
+    setCatalogPlanId(value)
     const plan = plans.find((item) => item.id === value)
     if (plan) {
       setAmount(String(plan.amount))
@@ -39,7 +48,24 @@ export function LogPaymentFormModal({
     }
   }
 
-  const canSubmit = organisationId !== '' && planId !== ''
+  const amountNumber = parsePaymentNumber(amount)
+  const creditNumber = parsePaymentNumber(credits)
+  const selectedPlanId = planId === CUSTOM_PLAN ? catalogPlanId : planId
+  const canSubmit =
+    organisationId !== '' &&
+    selectedPlanId !== '' &&
+    amountNumber > 0 &&
+    creditNumber > 0
+
+  const handleSubmit = () => {
+    if (!canSubmit) return
+    onSubmit({
+      orgId: organisationId,
+      planId: selectedPlanId,
+      amount: amountNumber,
+      credit: creditNumber,
+    })
+  }
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="log-payment-title">
@@ -59,7 +85,10 @@ export function LogPaymentFormModal({
             <select
               className="modal-select"
               value={organisationId}
-              onChange={(e) => setOrganisationId(e.target.value)}
+              onChange={(e) => {
+                setOrganisationId(e.target.value)
+                onFieldChange?.('orgId')
+              }}
               disabled={isSubmitting}
             >
               <option value="">
@@ -71,6 +100,9 @@ export function LogPaymentFormModal({
                 </option>
               ))}
             </select>
+            {fieldErrors.orgId ? (
+              <span className="modal-field-error" role="alert">{fieldErrors.orgId}</span>
+            ) : null}
           </div>
 
           <div className="modal-field">
@@ -78,7 +110,10 @@ export function LogPaymentFormModal({
             <select
               className="modal-select"
               value={planId}
-              onChange={(e) => selectPlan(e.target.value)}
+              onChange={(e) => {
+                selectPlan(e.target.value)
+                onFieldChange?.('planId')
+              }}
               disabled={isSubmitting}
             >
               <option value="">
@@ -91,6 +126,9 @@ export function LogPaymentFormModal({
               ))}
               <option value={CUSTOM_PLAN}>Custom Plan</option>
             </select>
+            {fieldErrors.planId ? (
+              <span className="modal-field-error" role="alert">{fieldErrors.planId}</span>
+            ) : null}
           </div>
 
           <div className="modal-field">
@@ -104,10 +142,16 @@ export function LogPaymentFormModal({
                 placeholder="E.g. 10,000,000"
                 aria-label="Amount in naira"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  setAmount(e.target.value)
+                  onFieldChange?.('amount')
+                }}
                 disabled={isSubmitting || !isCustomPlan}
               />
             </div>
+            {fieldErrors.amount ? (
+              <span className="modal-field-error" role="alert">{fieldErrors.amount}</span>
+            ) : null}
           </div>
 
           <div className="modal-field">
@@ -117,9 +161,15 @@ export function LogPaymentFormModal({
               inputMode="numeric"
               placeholder="E.g. 100,000"
               value={credits}
-              onChange={(e) => setCredits(e.target.value)}
+              onChange={(e) => {
+                setCredits(e.target.value)
+                onFieldChange?.('credit')
+              }}
               disabled={isSubmitting || !isCustomPlan}
             />
+            {fieldErrors.credit ? (
+              <span className="modal-field-error" role="alert">{fieldErrors.credit}</span>
+            ) : null}
           </div>
 
           <div className="modal-foot">
@@ -130,7 +180,7 @@ export function LogPaymentFormModal({
               type="button"
               className="btn-primary"
               disabled={!canSubmit || isSubmitting}
-              onClick={onSubmit}
+              onClick={handleSubmit}
             >
               {isSubmitting ? 'Saving…' : 'Log'}
             </button>
@@ -139,6 +189,11 @@ export function LogPaymentFormModal({
       </div>
     </div>
   )
+}
+
+function parsePaymentNumber(value: string) {
+  const parsed = Number(value.replaceAll(',', '').trim())
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
 function CloseIcon() {

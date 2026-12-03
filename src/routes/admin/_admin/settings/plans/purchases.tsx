@@ -1,10 +1,17 @@
 import { useDeferredValue, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../../../app/AsyncState'
-import { LogPaymentFormModal } from '../../../../../app/LogPaymentFormModal'
 import {
+  LogPaymentFormModal,
+  type LogPaymentFormField,
+} from '../../../../../app/LogPaymentFormModal'
+import { useToast } from '../../../../../app/toastContext'
+import {
+  getBillingPurchaseError,
   useAdminBillingPurchases,
+  useLogManualBillingPurchase,
   type BillingPurchaseStatus,
+  type LogManualBillingPurchaseInput,
 } from '../../../../../features/billing/billingPurchaseQueries'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/purchases')({
@@ -18,6 +25,11 @@ function BillingPurchasesPage() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [showModal, setShowModal] = useState(false)
+  const [formFieldErrors, setFormFieldErrors] = useState<
+    Partial<Record<LogPaymentFormField, string>>
+  >({})
+  const logPayment = useLogManualBillingPurchase()
+  const { showToast } = useToast()
   const deferredOrganisationId = useDeferredValue(organisationId.trim())
   const purchasesQuery = useAdminBillingPurchases({
     organisationId: deferredOrganisationId || undefined,
@@ -40,6 +52,31 @@ function BillingPurchasesPage() {
     setPage(1)
   }
 
+  const submitLogPayment = async (values: LogManualBillingPurchaseInput) => {
+    setFormFieldErrors({})
+    try {
+      const purchase = await logPayment.mutateAsync(values)
+      setShowModal(false)
+      showToast({
+        title: 'Payment logged',
+        message: `${purchase.credit.toLocaleString()} credits were added to ${purchase.org} (${purchase.plan}).`,
+        variant: 'success',
+      })
+    } catch (error) {
+      const apiError = getBillingPurchaseError(error)
+      const fields = apiError.fields as Partial<Record<LogPaymentFormField, string>>
+      setFormFieldErrors(fields)
+      showToast({
+        title: apiError.message,
+        message: [
+          [...new Set(Object.values(fields))].join(' '),
+          apiError.requestId ? `Request ID: ${apiError.requestId}` : '',
+        ].filter(Boolean).join(' · ') || undefined,
+        variant: 'error',
+      })
+    }
+  }
+
   return (
     <div className="dash">
       <header className="dash-toolbar dash-head-row">
@@ -52,7 +89,11 @@ function BillingPurchasesPage() {
         <button
           type="button"
           className="btn-primary"
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            logPayment.reset()
+            setFormFieldErrors({})
+            setShowModal(true)
+          }}
         >
           Log Payment <PlusIcon />
         </button>
@@ -239,9 +280,20 @@ function BillingPurchasesPage() {
 
       {showModal ? (
         <LogPaymentFormModal
-          isSubmitting={false}
-          onClose={() => setShowModal(false)}
-          onSubmit={() => setShowModal(false)}
+          isSubmitting={logPayment.isPending}
+          fieldErrors={formFieldErrors}
+          onFieldChange={(field) => {
+            setFormFieldErrors((current) => {
+              if (!current[field]) return current
+              const next = { ...current }
+              delete next[field]
+              return next
+            })
+          }}
+          onClose={() => {
+            if (!logPayment.isPending) setShowModal(false)
+          }}
+          onSubmit={(values) => void submitLogPayment(values)}
         />
       ) : null}
     </div>
