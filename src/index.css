@@ -10,6 +10,7 @@
   --app-green: #1f6f58;
   --app-green-soft: #e7f1ec;
   --app-border: #ececec;
+  --app-outline: #151ca5;
   --app-text: #1c2722;
   --app-muted: #6b756f;
   background: #f7f8f5;
@@ -2107,6 +2108,12 @@ h1 {
   color: var(--app-text);
 }
 
+.modal-field div {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--app-muted);
+}
+
 .req {
   color: #d64545;
 }
@@ -2853,6 +2860,18 @@ h1 {
   cursor: not-allowed;
 }
 
+.modal-select.is-placeholder {
+  color: #6b7280; 
+}
+
+.modal-select option {
+  color: #111827;
+}
+
+.modal-select option:disabled {
+  color: #6b7280;
+}
+
 .integrated-actions {
   position: relative;
 }
@@ -3155,6 +3174,21 @@ h1 {
 }
 
 .btn-neutral:hover {
+  background: #f6f8f7;
+}
+
+.btn-outline {
+  padding: 0.7rem 1.5rem;
+  border: 1px solid var(--app-outline);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--app-outline);
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
   background: #f6f8f7;
 }
 

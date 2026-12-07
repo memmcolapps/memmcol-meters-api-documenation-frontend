@@ -21,6 +21,11 @@ export const adminNavItems: NavItem[] = [
     label: 'Meter Integration',
     icon: <MeterIntegrationIcon />,
   },
+   {
+    to: '/admin/generate-token',
+    label: 'MTG',
+    icon: <ReceiptCheckIcon />,
+  },
   { to: '/admin/request-logs', label: 'Request Logs', icon: <RequestLogsIcon /> },
   {
     to: '/admin/incident-report',
@@ -58,6 +63,14 @@ function OrgIcon() {
       <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
       <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
       <path d="M17.8 14.1a6.5 6.5 0 0 1 3.7 5.9" />
+    </svg>
+  )
+}
+
+function ReceiptCheckIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7.4987 8.75L9.16536 10.4167L12.9154 6.66667M16.6654 17.5V6.5C16.6654 5.09987 16.6654 4.3998 16.3929 3.86502C16.1532 3.39462 15.7707 3.01217 15.3003 2.77248C14.7656 2.5 14.0655 2.5 12.6654 2.5H7.33203C5.9319 2.5 5.23183 2.5 4.69705 2.77248C4.22665 3.01217 3.8442 3.39462 3.60451 3.86502C3.33203 4.3998 3.33203 5.09987 3.33203 6.5V17.5L5.6237 15.8333L7.70703 17.5L9.9987 15.8333L12.2904 17.5L14.3737 15.8333L16.6654 17.5Z" />
     </svg>
   )
 }
