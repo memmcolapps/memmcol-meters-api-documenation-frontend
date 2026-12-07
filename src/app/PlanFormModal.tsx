@@ -61,8 +61,6 @@ export function PlanFormModal({
   const canSubmit =
     name.trim() !== '' &&
     description.trim() !== '' &&
-    amountNumber > 0 &&
-    creditsNumber > 0 &&
     cta.trim() !== ''
 
   const handleSubmit = () => {
@@ -129,7 +127,7 @@ export function PlanFormModal({
           </div>
 
           <div className="modal-field">
-            <label>Amount <span className="req">*</span></label>
+            <label>Amount </label>
             <div className="amount-input">
               <span className="amount-prefix" aria-hidden="true">
                 <NigeriaFlagIcon /> ₦
@@ -151,7 +149,7 @@ export function PlanFormModal({
           </div>
 
           <div className="modal-field">
-            <label>Credits <span className="req">*</span></label>
+            <label>Credits</label>
             <input
               className="modal-input"
               inputMode="numeric"

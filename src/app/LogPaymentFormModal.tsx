@@ -32,17 +32,13 @@ export function LogPaymentFormModal({
   const organisations = organisationsQuery.data?.items ?? []
   const plans = plansQuery.data?.items ?? []
 
-  const selectedPlan = plans.find((item) => item.id === planId)
-  const isCustomPlan = planId === 'custom' || selectedPlan?.name.toLowerCase().includes('custom')
-
   const selectPlan = (value: string) => {
     setPlanId(value)
-    if (value === 'custom') return
     const plan = plans.find((item) => item.id === value)
-    if (plan && !plan.name.toLowerCase().includes('custom')) {
-      setAmount(String(plan.amount))
-      setCredits(String(plan.credits))
-    }
+    setAmount(plan ? String(plan.amount) : '')
+    setCredits(plan ? String(plan.credits) : '')
+    onFieldChange?.('amount')
+    onFieldChange?.('credit')
   }
 
   const amountNumber = parsePaymentNumber(amount)
@@ -141,7 +137,7 @@ export function LogPaymentFormModal({
                   setAmount(e.target.value)
                   onFieldChange?.('amount')
                 }}
-                disabled={isSubmitting || !isCustomPlan}
+                disabled={isSubmitting}
               />
             </div>
             {fieldErrors.amount ? (
@@ -160,7 +156,7 @@ export function LogPaymentFormModal({
                 setCredits(e.target.value)
                 onFieldChange?.('credit')
               }}
-              disabled={isSubmitting || !isCustomPlan}
+              disabled={isSubmitting}
             />
             {fieldErrors.credit ? (
               <span className="modal-field-error" role="alert">{fieldErrors.credit}</span>
