@@ -6,6 +6,7 @@ import { PlanFormModal } from '../../../../../app/PlanFormModal'
 import { AsyncState } from '../../../../../app/AsyncState'
 import { useToast } from '../../../../../app/toastContext'
 import { formatAddedDate } from '../../../../../app/adminMeters'
+import { formatNumber } from '../../../../../lib/format'
 import {
   type Plan,
   type PlanFormField,
@@ -122,7 +123,10 @@ function SubscriptionManagementPage() {
       setFormModal(null)
       showToast({
         title: 'Credit plan created',
-        message: `${plan.name} was created with ${plan.credits.toLocaleString()} credits.`,
+        message:
+          plan.credits == null
+            ? `${plan.name} was created successfully.`
+            : `${plan.name} was created with ${formatNumber(plan.credits)} credits.`,
         variant: 'success',
       })
     } catch (error) {
@@ -304,8 +308,8 @@ function SubscriptionManagementPage() {
                       </td>
                       <td>{plan.name}</td>
                       <td className="cell-truncate">{plan.description}</td>
-                      <td>{plan.credits.toLocaleString()}</td>
-                      <td>{plan.amount.toLocaleString()}</td>
+                      <td>{formatNumber(plan.credits)}</td>
+                      <td>{formatNumber(plan.amount)}</td>
                       <td>{plan.addedDate}</td>
                       <td>
                         <span
