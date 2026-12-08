@@ -28,8 +28,12 @@ export function PlanFormModal({
 }) {
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
-  const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
-  const [credits, setCredits] = useState(initial ? String(initial.credits) : '')
+  const [amount, setAmount] = useState(
+    initial?.amount == null ? '' : String(initial.amount),
+  )
+  const [credits, setCredits] = useState(
+    initial?.credits == null ? '' : String(initial.credits),
+  )
   const [features, setFeatures] = useState<string[]>(initial?.features ?? [])
   const [featureDraft, setFeatureDraft] = useState('')
   const [active, setActive] = useState(initial ? initial.status === 'ACTIVE' : true)
@@ -58,10 +62,18 @@ export function PlanFormModal({
 
   const amountNumber = parsePlanNumber(amount)
   const creditsNumber = parsePlanNumber(credits)
+  const amountInvalid = amount.trim() !== '' && amountNumber === null
+  const creditsInvalid = credits.trim() !== '' && creditsNumber === null
+  const amountError =
+    fieldErrors.amount ?? (amountInvalid ? 'Enter a valid amount.' : undefined)
+  const creditsError =
+    fieldErrors.credits ?? (creditsInvalid ? 'Enter valid credits.' : undefined)
   const canSubmit =
     name.trim() !== '' &&
     description.trim() !== '' &&
-    cta.trim() !== ''
+    cta.trim() !== '' &&
+    !amountInvalid &&
+    !creditsInvalid
 
   const handleSubmit = () => {
     if (!canSubmit) return
@@ -141,11 +153,11 @@ export function PlanFormModal({
                   setAmount(e.target.value)
                   onFieldChange?.('amount')
                 }}
-                aria-invalid={Boolean(fieldErrors.amount)}
+                aria-invalid={Boolean(amountError)}
                 disabled={isSubmitting}
               />
             </div>
-            {fieldErrors.amount ? <span className="modal-field-error" role="alert">{fieldErrors.amount}</span> : null}
+              {amountError ? <span className="modal-field-error" role="alert">{amountError}</span> : null}
           </div>
 
           <div className="modal-field">
@@ -159,10 +171,10 @@ export function PlanFormModal({
                 setCredits(e.target.value)
                 onFieldChange?.('credits')
               }}
-              aria-invalid={Boolean(fieldErrors.credits)}
+              aria-invalid={Boolean(creditsError)}
               disabled={isSubmitting}
             />
-            {fieldErrors.credits ? <span className="modal-field-error" role="alert">{fieldErrors.credits}</span> : null}
+            {creditsError ? <span className="modal-field-error" role="alert">{creditsError}</span> : null}
           </div>
 
           <div className="modal-field">
@@ -265,8 +277,10 @@ export function PlanFormModal({
 }
 
 function parsePlanNumber(value: string) {
-  const parsed = Number(value.replaceAll(',', '').trim())
-  return Number.isFinite(parsed) ? parsed : 0
+  const normalized = value.replaceAll(',', '').trim()
+  if (!normalized) return null
+  const parsed = Number(normalized)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 export function NigeriaFlagIcon() {
