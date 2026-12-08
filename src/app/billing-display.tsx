@@ -7,8 +7,8 @@ export interface BillingPlan {
   id: string;
   name: string;
   description: string;
-  amount: number | null;
-  credits: number | null;
+  amount: number;
+  credits: number;
   features: string[];
   cta: string;
   status: "ACTIVE" | string;
@@ -31,11 +31,7 @@ export function useActivePlans() {
     select: (plans) =>
       plans
         .filter((plan) => plan.status === "ACTIVE")
-        .sort((a, b) => {
-          if (a.amount == null) return b.amount == null ? 0 : 1;
-          if (b.amount == null) return -1;
-          return a.amount - b.amount;
-        }),
+        .sort((a, b) => a.amount - b.amount),
   });
 }
 
@@ -103,7 +99,7 @@ export default function PricingPage() {
                 <div className="plan-pricing">
                   <h3 className="plan-price">{formatNaira(plan.amount)}</h3>
                   <p className="plan-rate">
-                    {plan.credits?.toLocaleString() ?? "—"} credits
+                    {plan.credits.toLocaleString()} credits
                   </p>
                 </div>
 

@@ -80,8 +80,6 @@ export function formatJson(value: unknown) {
   }
 }
 
-export function formatNaira(value: number | null | undefined) {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? `₦ ${value.toLocaleString('en-NG')}`
-    : PLACEHOLDER
+export function formatNaira(value: number) {
+  return `₦ ${value.toLocaleString("en-NG")}`;
 }

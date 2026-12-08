@@ -6,8 +6,8 @@ export type Plan = {
   id: string
   name: string
   description: string
-  credits: number | null
-  amount: number | null
+  credits: number
+  amount: number
   features: string[]
   status: PlanStatus
   cta: string

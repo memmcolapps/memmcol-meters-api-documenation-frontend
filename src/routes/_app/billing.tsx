@@ -16,7 +16,7 @@ import {
   useBillingPurchase,
   useStartBillingPurchase,
 } from '../../features/billing/billingPurchaseQueries'
-import { formatNaira, formatNumber } from '../../lib/format'
+import { formatNaira } from '../../lib/format'
 
 // Checkout returns the customer here with the purchase to report on.
 const billingSearchSchema = z.object({
@@ -260,7 +260,7 @@ function BillingPage() {
                   <p className="plan-desc">{plan.description}</p>
                   <div className="plan-pricing">
                     <p className="plan-price">{formatNaira(plan.amount)}</p>
-                    <p className="plan-rate">{formatNumber(plan.credits)} credits</p>
+                    <p className="plan-rate">{plan.credits.toLocaleString()} credits</p>
                   </div>
                   <ul className="plan-features">
                     {plan.features.map((feature) => (

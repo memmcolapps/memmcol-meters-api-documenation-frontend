@@ -35,8 +35,8 @@ export function LogPaymentFormModal({
   const selectPlan = (value: string) => {
     setPlanId(value)
     const plan = plans.find((item) => item.id === value)
-    setAmount(plan?.amount == null ? '' : String(plan.amount))
-    setCredits(plan?.credits == null ? '' : String(plan.credits))
+    setAmount(plan ? String(plan.amount) : '')
+    setCredits(plan ? String(plan.credits) : '')
     onFieldChange?.('amount')
     onFieldChange?.('credit')
   }

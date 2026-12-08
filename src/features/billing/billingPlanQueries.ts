@@ -14,8 +14,8 @@ export type BillingPlan = {
   id: string
   name: string
   description: string
-  amount: number | null
-  credits: number | null
+  amount: number
+  credits: number
   features: string[]
   cta: string
   status: BillingPlanStatus
