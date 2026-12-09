@@ -943,7 +943,6 @@ function OrganisationRowActions({
 
 function OrganisationView({
   organisation,
-  onBack,
 }: {
   organisation: AdminOrganisation
   onBack: () => void
