@@ -1356,37 +1356,43 @@ function OrganisationMeterDetails({
               label="New Tariff Index"
               value={meter.keyChange?.newTariffIndex}
             />
-            {meter.dualKeyChange ? (
-              <>
-                <h3 className="org-meter-dual-title">Dual tariff keys</h3>
+          </div>
+        </div>
+        {meter.dualKeyChange ? (
+          <section className="org-meter-dual-section">
+            <h3 className="org-meter-dual-title">Dual tariff keys</h3>
+            <div className="org-meter-detail-grid">
+              <div>
                 <PrototypeDetailItem
                   label="Dual Old SGC"
                   value={meter.dualKeyChange.oldSgc}
-                />
-                <PrototypeDetailItem
-                  label="Dual New SGC"
-                  value={meter.dualKeyChange.newSgc}
                 />
                 <PrototypeDetailItem
                   label="Dual Old KRN"
                   value={meter.dualKeyChange.oldKrn}
                 />
                 <PrototypeDetailItem
-                  label="Dual New KRN"
-                  value={meter.dualKeyChange.newKrn}
-                />
-                <PrototypeDetailItem
                   label="Dual Old Tariff Index"
                   value={meter.dualKeyChange.oldTariffIndex}
+                />
+              </div>
+              <div>
+                <PrototypeDetailItem
+                  label="Dual New SGC"
+                  value={meter.dualKeyChange.newSgc}
+                />
+                <PrototypeDetailItem
+                  label="Dual New KRN"
+                  value={meter.dualKeyChange.newKrn}
                 />
                 <PrototypeDetailItem
                   label="Dual New Tariff Index"
                   value={meter.dualKeyChange.newTariffIndex}
                 />
-              </>
-            ) : null}
-          </div>
-        </div>
+              </div>
+            </div>
+          </section>
+        ) : null}
         <div className="org-meter-detail-footer">
           <button type="button" className="btn-outline" onClick={onClose}>
             Cancel
