@@ -73,6 +73,7 @@ export type TokenGenerationRequest = {
   tokenType: string
   organisationId: string
   organisationName: string
+  token: string | null
   meterNo: string
   meterType: string | null
   meterType1: string | null
@@ -129,7 +130,7 @@ function readString(record: Record<string, unknown>, key: string) {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
-function normalizeGeneratedToken(response: unknown): GeneratedToken {
+function normalizeGeneratedToken(response: unknown, tokenType: TokenType,  ): GeneratedToken {
   const record =
     response && typeof response === 'object'
       ? (response as Record<string, unknown>)
@@ -142,7 +143,7 @@ function normalizeGeneratedToken(response: unknown): GeneratedToken {
   }
 
   return {
-    tokenType: record.tokenType as TokenType,
+    tokenType,
     token: readString(record, 'token'),
     message:
       readString(record, 'message') ?? 'Token generated successfully',
@@ -175,7 +176,7 @@ async function generateToken({ input, idempotencyKey }: GenerateTokenVariables) 
       headers: { 'Idempotency-Key': idempotencyKey },
     },
   )
-  return normalizeGeneratedToken(response)
+  return normalizeGeneratedToken(response, input.tokenType)
 }
 
 async function listTokenGenerationRequests(params: TokenGenerationListParams) {
