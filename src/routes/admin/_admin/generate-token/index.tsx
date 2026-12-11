@@ -1,201 +1,138 @@
-import { useMemo, useRef, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
-import { useDismiss } from '../../../../app/useDismiss'
-import { useAnchoredMenu } from '../../../../app/useAnchoredMenu'
-import { CloseIcon, GenerateTokenModal, type GenerateTokenFormValues } from '../../../../app/generateTokenModal'
+import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useDismiss } from "../../../../app/useDismiss";
+import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
+import { AsyncState } from "../../../../app/AsyncState";
+import { useToast } from "../../../../app/toastContext";
+import {
+  CloseIcon,
+  GenerateTokenModal,
+} from "../../../../app/generateTokenModal";
+import {
+  TOKEN_TYPES,
+  getTokenGenerationError,
+  useGenerateToken,
+  useTokenGenerationRequests,
+  type GenerateTokenInput,
+  type GeneratedToken,
+  type TokenGenerationRequest,
+  type TokenType,
+} from "../../../../features/admin-meters/adminTokenQueries";
 
-
-export const Route = createFileRoute('/admin/_admin/generate-token/')({
+export const Route = createFileRoute("/admin/_admin/generate-token/")({
   component: MtgPage,
-})
+});
 
-interface TokenLogEntry {
-  id: string
-  timestamp: string
-  organization: string
-  meterNumber: string
-  tokenType: string
-  reason: string
-  generatedBy?: string
-  details?: GenerateTokenFormValues & { generatedToken?: string }
-}
+const PAGE_SIZE = 20;
 
-const INITIAL_TOKEN_LOGS: TokenLogEntry[] = [
-  {
-    id: 'mtg-01',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-02',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-03',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-04',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-05',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-06',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-07',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-08',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-09',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-  {
-    id: 'mtg-10',
-    timestamp: '17-02-2026; 12:00',
-    organization: 'Axxela',
-    meterNumber: '62526003397',
-    tokenType: 'Credit Token',
-    reason: 'Wrong pa....',
-  },
-]
-
-const PAGE_SIZE = 10
-const TOTAL_DISPLAY_PAGES = 7
-
-function formatReasonPreview(reason: string) {
-  const trimmed = reason.trim()
-  if (trimmed.length <= 12) return trimmed
-  return `${trimmed.slice(0, 8)}....`
-}
+type DetailRow = {
+  label: string;
+  value: string;
+};
 
 function MtgPage() {
-  const [logs, setLogs] = useState<TokenLogEntry[]>(INITIAL_TOKEN_LOGS)
-  const [search, setSearch] = useState('')
-  const [tokenTypeFilter, setTokenTypeFilter] = useState<string>('')
-  const [sortAsc, setSortAsc] = useState(true)
-  const [page, setPage] = useState(1)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
-  const [selectedLog, setSelectedLog] = useState<TokenLogEntry | null>(null)
-  const [generateOpen, setGenerateOpen] = useState(false)
+  const generateToken = useGenerateToken();
+  const { showToast } = useToast();
+  const [search, setSearch] = useState("");
+  const [tokenType, setTokenType] = useState<TokenType | "">("");
+  const [newestFirst, setNewestFirst] = useState(true);
+  const [page, setPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [selectedLog, setSelectedLog] = useState<TokenGenerationRequest | null>(
+    null,
+  );
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [generatedToken, setGeneratedToken] = useState<GeneratedToken | null>(
+    null,
+  );
+  const [generateFieldErrors, setGenerateFieldErrors] = useState<
+    Record<string, string>
+  >({});
+  const deferredSearch = useDeferredValue(search.trim());
+  const logsQuery = useTokenGenerationRequests({
+    search: deferredSearch || undefined,
+    tokenType: tokenType || undefined,
+    page,
+    limit: PAGE_SIZE,
+  });
+  const pagination = logsQuery.data?.pagination;
+  const currentPage = pagination?.page ?? page;
+  const pageSize = pagination?.limit ?? PAGE_SIZE;
+  const totalPages = Math.max(1, pagination?.totalPages ?? 1);
+  const logs = useMemo(
+    () => sortByCreatedAt(logsQuery.data?.items ?? [], newestFirst),
+    [logsQuery.data, newestFirst],
+  );
+  const isEmpty = !logsQuery.isPending && logs.length === 0;
 
-  const filteredLogs = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const list = logs.filter((item) => {
-      const matchesType = !tokenTypeFilter || item.tokenType === tokenTypeFilter
-      if (!matchesType) return false
-      if (!q) return true
-      return (
-        item.organization.toLowerCase().includes(q) ||
-        item.meterNumber.toLowerCase().includes(q) ||
-        item.tokenType.toLowerCase().includes(q) ||
-        item.reason.toLowerCase().includes(q) ||
-        item.timestamp.toLowerCase().includes(q)
-      )
-    })
+  const openGenerateModal = () => {
+    generateToken.reset();
+    setGeneratedToken(null);
+    setGenerateFieldErrors({});
+    setGenerateOpen(true);
+  };
 
-    return [...list].sort((a, b) =>
-      sortAsc ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id),
-    )
-  }, [logs, search, tokenTypeFilter, sortAsc])
+  const closeGenerateModal = () => {
+    if (generateToken.isPending) return;
+    setGenerateOpen(false);
+    setGeneratedToken(null);
+    setGenerateFieldErrors({});
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const pageItems = filteredLogs.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  )
+  const handleGenerate = async (input: GenerateTokenInput) => {
+    setGenerateFieldErrors({});
+    try {
+      const result = await generateToken.mutateAsync(input);
+      setGeneratedToken(result);
+      showToast({
+        title: "Token generated",
+        message: `${input.tokenType} for meter ${input.meterNo}.`,
+        variant: "success",
+      });
+    } catch (error) {
+      const apiError = getTokenGenerationError(error);
+      setGenerateFieldErrors(apiError.fields);
+      showToast({
+        title: apiError.message,
+        message:
+          [
+            ...new Set(Object.values(apiError.fields)),
+            apiError.requestId ? `Request ID: ${apiError.requestId}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ") || undefined,
+        variant: "error",
+      });
+    }
+  };
+
+  const clearGenerateFieldError = (field: string) => {
+    setGenerateFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
 
   const allPageSelected =
-    pageItems.length > 0 && pageItems.every((item) => selectedIds.includes(item.id))
+    logs.length > 0 && logs.every((log) => selectedIds.includes(log.id));
 
   const toggleAllOnPage = () => {
-    if (allPageSelected) {
-      const pageSet = new Set(pageItems.map((item) => item.id))
-      setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)))
-    } else {
-      setSelectedIds((prev) => [
-        ...new Set([...prev, ...pageItems.map((item) => item.id)]),
-      ])
-    }
-  }
+    const pageIds = logs.map((log) => log.id);
+    setSelectedIds((prev) =>
+      allPageSelected
+        ? prev.filter((id) => !pageIds.includes(id))
+        : [...new Set([...prev, ...pageIds])],
+    );
+  };
 
   const toggleRow = (id: string) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    )
-  }
-
-const handleGenerateSubmit = (
-    values: GenerateTokenFormValues,
-    generatedToken: string,
-  ) => {
-    const nextNumber = String(logs.length + 1).padStart(2, '0')
-    const newEntry: TokenLogEntry = {
-      id: `mtg-${nextNumber}`,
-      timestamp: '17-02-2026; 12:00',
-      organization: 'Axxela',
-      meterNumber: values.meterNumbers,
-      tokenType: values.tokenType,
-      reason: formatReasonPreview(values.reason),
-      details: { ...values, generatedToken },
-    }
-    setLogs((prev) => [...prev, newEntry])
-  }
-
-  const paginationNumbers: Array<number | 'ellipsis'> =
-    totalPages <= 1
-      ? [1]
-      : ([1, 2, 3, 'ellipsis', 5, 6, TOTAL_DISPLAY_PAGES] as Array<
-          number | 'ellipsis'
-        >).filter(
-          (entry): entry is number | 'ellipsis' =>
-            entry === 'ellipsis' || entry <= totalPages,
-        )
+    );
+  };
 
   return (
     <div className="dash">
@@ -207,7 +144,7 @@ const handleGenerateSubmit = (
         <button
           type="button"
           className="btn-primary"
-          onClick={() => setGenerateOpen(true)}
+          onClick={openGenerateModal}
         >
           Generate Token <PlusCircleIcon />
         </button>
@@ -230,147 +167,101 @@ const handleGenerateSubmit = (
             <input
               type="search"
               placeholder="Search Meter..."
-              aria-label="Search meters"
+              aria-label="Search token logs"
               value={search}
               onChange={(event) => {
-                setSearch(event.target.value)
-                setPage(1)
+                setSearch(event.target.value);
+                setPage(1);
               }}
             />
             <SearchIcon />
           </div>
-
           <TokenTypeFilterDropdown
-            value={tokenTypeFilter}
+            value={tokenType}
             onChange={(nextType) => {
-              setTokenTypeFilter(nextType)
-              setPage(1)
+              setTokenType(nextType);
+              setPage(1);
             }}
           />
-
           <button
             type="button"
             className="filter-btn"
-            onClick={() => setSortAsc((prev) => !prev)}
+            aria-label={newestFirst ? "Sort oldest first" : "Sort newest first"}
+            onClick={() => setNewestFirst((prev) => !prev)}
           >
             Sort <SortIcon />
           </button>
         </div>
       </div>
 
-      {pageItems.length === 0 ? (
-        <div className="meter-empty">
-          <p className="meter-empty-text">No token logs found.</p>
-        </div>
-      ) : (
-        <>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="col-check">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all rows"
-                      checked={allPageSelected}
-                      onChange={toggleAllOnPage}
-                    />
-                  </th>
-                  <th>S/N</th>
-                  <th>Timestamp</th>
-                  <th>Organization</th>
-                  <th>Meter Number</th>
-                  <th>Token Type</th>
-                  <th>Reason</th>
-                  <th className="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageItems.map((item, index) => {
-                  const serial = String(
-                    (currentPage - 1) * PAGE_SIZE + index + 1,
-                  ).padStart(2, '0')
-                  return (
-                    <tr key={item.id}>
-                      <td className="col-check">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select row ${serial}`}
-                          checked={selectedIds.includes(item.id)}
-                          onChange={() => toggleRow(item.id)}
-                        />
-                      </td>
-                      <td>{serial}</td>
-                      <td>{item.timestamp}</td>
-                      <td>{item.organization}</td>
-                      <td>{item.meterNumber}</td>
-                      <td>{item.tokenType}</td>
-                      <td>{item.reason}</td>
-                      <td className="col-actions">
-                        <RowActions
-                          isOpen={openMenuId === item.id}
-                          onToggle={() =>
-                            setOpenMenuId((prev) =>
-                              prev === item.id ? null : item.id,
-                            )
-                          }
-                          onClose={() => setOpenMenuId(null)}
-                          onViewDetails={() => {
-                            setOpenMenuId(null)
-                            setSelectedLog(item)
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+      <AsyncState
+        isPending={logsQuery.isPending}
+        error={logsQuery.error}
+        onRetry={() => void logsQuery.refetch()}
+      >
+        {isEmpty ? (
+          <div className="meter-empty">
+            <p className="meter-empty-text">No token logs found.</p>
           </div>
-
-          <nav className="pagination" aria-label="Token logs pagination">
-            <button
-              type="button"
-              className="page-nav"
-              disabled={currentPage <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-            >
-              &lt; Previous
-            </button>
-
-            <div className="page-numbers">
-              {paginationNumbers.map((entry, idx) =>
-                entry === 'ellipsis' ? (
-                  <span key={`ellipsis-${idx}`} className="page-gap">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={entry}
-                    type="button"
-                    className={`page-num${currentPage === entry ? ' is-active' : ''}`}
-                    aria-current={currentPage === entry ? 'page' : undefined}
-                    onClick={() => setPage(entry)}
-                  >
-                    {entry}
-                  </button>
-                ),
-              )}
+        ) : (
+          <>
+            <div className="table-scroll" aria-busy={logsQuery.isFetching}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th className="col-check">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all rows"
+                        checked={allPageSelected}
+                        onChange={toggleAllOnPage}
+                      />
+                    </th>
+                    <th>S/N</th>
+                    <th>Timestamp</th>
+                    <th>Organization</th>
+                    <th>Meter Number</th>
+                    <th>Token Type</th>
+                    <th>Reason</th>
+                    <th className="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((log, index) => (
+                    <TokenLogRow
+                      key={log.id}
+                      log={log}
+                      serial={String(
+                        (currentPage - 1) * pageSize + index + 1,
+                      ).padStart(2, "0")}
+                      isSelected={selectedIds.includes(log.id)}
+                      isMenuOpen={openMenuId === log.id}
+                      onToggleSelect={() => toggleRow(log.id)}
+                      onToggleMenu={() =>
+                        setOpenMenuId((prev) =>
+                          prev === log.id ? null : log.id,
+                        )
+                      }
+                      onCloseMenu={() => setOpenMenuId(null)}
+                      onViewDetails={() => {
+                        setOpenMenuId(null);
+                        setSelectedLog(log);
+                      }}
+                    />
+                  ))}
+                </tbody>
+              </table>
             </div>
 
-            <button
-              type="button"
-              className="page-nav"
-              disabled={currentPage >= totalPages}
-              onClick={() =>
-                setPage((current) => Math.min(totalPages, current + 1))
-              }
-            >
-              Next &gt;
-            </button>
-          </nav>
-        </>
-      )}
+            <TokenLogsPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              isFetching={logsQuery.isFetching}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+      </AsyncState>
 
       {selectedLog ? (
         <TokenDetailsModal
@@ -381,30 +272,136 @@ const handleGenerateSubmit = (
 
       {generateOpen ? (
         <GenerateTokenModal
-          onClose={() => setGenerateOpen(false)}
-          onSubmit={handleGenerateSubmit}
+          isSubmitting={generateToken.isPending}
+          fieldErrors={generateFieldErrors}
+          generatedToken={generatedToken}
+          onFieldChange={clearGenerateFieldError}
+          onClose={closeGenerateModal}
+          onSubmit={(input) => void handleGenerate(input)}
         />
       ) : null}
     </div>
-  )
+  );
+}
+
+function TokenLogRow({
+  log,
+  serial,
+  isSelected,
+  isMenuOpen,
+  onToggleSelect,
+  onToggleMenu,
+  onCloseMenu,
+  onViewDetails,
+}: {
+  log: TokenGenerationRequest;
+  serial: string;
+  isSelected: boolean;
+  isMenuOpen: boolean;
+  onToggleSelect: () => void;
+  onToggleMenu: () => void;
+  onCloseMenu: () => void;
+  onViewDetails: () => void;
+}) {
+  return (
+    <tr>
+      <td className="col-check">
+        <input
+          type="checkbox"
+          aria-label={`Select row ${serial}`}
+          checked={isSelected}
+          onChange={onToggleSelect}
+        />
+      </td>
+      <td>{serial}</td>
+      <td>{formatTokenTimestamp(log.createdAt)}</td>
+      <td>{log.organisationName || "—"}</td>
+      <td>{log.meterNo || "—"}</td>
+      <td>{formatTokenType(log.tokenType)}</td>
+      <td title={log.reason}>{formatReasonPreview(log.reason)}</td>
+      <td className="col-actions">
+        <RowActions
+          isOpen={isMenuOpen}
+          onToggle={onToggleMenu}
+          onClose={onCloseMenu}
+          onViewDetails={onViewDetails}
+        />
+      </td>
+    </tr>
+  );
+}
+
+function TokenLogsPagination({
+  currentPage,
+  totalPages,
+  isFetching,
+  onPageChange,
+}: {
+  currentPage: number;
+  totalPages: number;
+  isFetching: boolean;
+  onPageChange: (page: number) => void;
+}) {
+  const pageNumbers = buildPageNumbers(currentPage, totalPages);
+
+  return (
+    <nav className="pagination" aria-label="Token logs pagination">
+      <button
+        type="button"
+        className="page-nav"
+        disabled={currentPage <= 1 || isFetching}
+        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+      >
+        &lt; Previous
+      </button>
+      <div className="page-numbers">
+        {pageNumbers.map((entry, idx) =>
+          entry === "ellipsis" ? (
+            <span key={`ellipsis-${idx}`} className="page-gap">
+              ...
+            </span>
+          ) : (
+            <button
+              key={entry}
+              type="button"
+              className={`page-num${currentPage === entry ? " is-active" : ""}`}
+              aria-current={currentPage === entry ? "page" : undefined}
+              disabled={isFetching}
+              onClick={() => onPageChange(entry)}
+            >
+              {entry}
+            </button>
+          ),
+        )}
+      </div>
+      <button
+        type="button"
+        className="page-nav"
+        disabled={currentPage >= totalPages || isFetching}
+        onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+      >
+        Next &gt;
+      </button>
+    </nav>
+  );
 }
 
 function TokenTypeFilterDropdown({
   value,
   onChange,
 }: {
-  value: string
-  onChange: (value: string) => void
+  value: TokenType | "";
+  onChange: (value: TokenType | "") => void;
 }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useDismiss(ref, () => setOpen(false), open)
-  const { anchorRef, menuStyle } = useAnchoredMenu(open)
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(ref, () => setOpen(false), open);
+  const { anchorRef, menuStyle } = useAnchoredMenu(open);
 
-  const select = (nextValue: string) => {
-    onChange(nextValue)
-    setOpen(false)
-  }
+  const select = (nextValue: TokenType | "") => {
+    onChange(nextValue);
+    setOpen(false);
+  };
 
   return (
     <div className="filter-dropdown" ref={ref}>
@@ -421,24 +418,27 @@ function TokenTypeFilterDropdown({
         <div className="row-menu" style={menuStyle} role="menu">
           <button
             type="button"
-            className={`row-menu-item${value === '' ? ' is-active' : ''}`}
+            className={`row-menu-item${value === "" ? " is-active" : ""}`}
             role="menuitem"
-            onClick={() => select('')}
+            onClick={() => select("")}
           >
             All token types
           </button>
-          <button
-            type="button"
-            className={`row-menu-item${value === 'Credit Token' ? ' is-active' : ''}`}
-            role="menuitem"
-            onClick={() => select('Credit Token')}
-          >
-            Credit Token
-          </button>
+          {TOKEN_TYPES.map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={`row-menu-item${value === type ? " is-active" : ""}`}
+              role="menuitem"
+              onClick={() => select(type)}
+            >
+              {formatTokenType(type)}
+            </button>
+          ))}
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function RowActions({
@@ -447,14 +447,14 @@ function RowActions({
   onClose,
   onViewDetails,
 }: {
-  isOpen: boolean
-  onToggle: () => void
-  onClose: () => void
-  onViewDetails: () => void
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onViewDetails: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useDismiss(ref, onClose, isOpen)
-  const { anchorRef, menuStyle } = useAnchoredMenu(isOpen)
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(ref, onClose, isOpen);
+  const { anchorRef, menuStyle } = useAnchoredMenu(isOpen);
 
   return (
     <div className="row-actions" ref={ref}>
@@ -481,32 +481,19 @@ function RowActions({
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function TokenDetailsModal({
   log,
   onClose,
 }: {
-  log: TokenLogEntry
-  onClose: () => void
+  log: TokenGenerationRequest;
+  onClose: () => void;
 }) {
-  const modalRef = useRef<HTMLDivElement>(null)
-  useDismiss(modalRef, onClose)
-
-  const meterNumber = log.details?.meterNumbers || log.meterNumber || '62526003397'
-  const krn1 = log.details?.krn1 || 'STS6'
-  const krn2 = log.details?.krn2 || '600849'
-  const initialSgc = log.details?.initialSgc || '2'
-  const newSgc = log.details?.newSgc || '600849'
-  const initialTariffIndex = log.details?.initialTariffIndex || '2'
-  const newTariffIndex = log.details?.newTariffIndex || '600849'
-  const unit = log.details?.unit || '20'
-  const generatedBy = log.generatedBy || 'Kane Admin'
-  const reason = log.details?.reason || 'Wrong Parameters used'
-  const timestamp = log.timestamp || '17-02-2026; 12:00'
-  const tokenGenerated =
-    log.details?.generatedToken || 'Credit token: 1234567890092873'
+  const modalRef = useRef<HTMLDivElement>(null);
+  useDismiss(modalRef, onClose);
+  const rowPairs = chunkPairs(getTokenDetailRows(log));
 
   return (
     <div
@@ -531,88 +518,123 @@ function TokenDetailsModal({
             <CloseIcon />
           </button>
         </div>
-
         <div className="modal-body">
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>Meter Number</label>
-              <div>{meterNumber}</div>
+          {rowPairs.map((pair) => (
+            <div
+              className="modal-grid"
+              key={pair.map((row) => row.label).join("-")}
+            >
+              {pair.map((row) => (
+                <div className="modal-field" key={row.label}>
+                  <label>{row.label}</label>
+                  <div>{row.value}</div>
+                </div>
+              ))}
             </div>
-            <div className="modal-field">
-              <label>KRN1</label>
-              <div>{krn1}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>KRN2</label>
-              <div>{krn2}</div>
-            </div>
-            <div className="modal-field">
-              <label>Initial SGC</label>
-              <div>{initialSgc}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>New SGS</label>
-              <div>{newSgc}</div>
-            </div>
-            <div className="modal-field">
-              <label>Initial Tariff Index</label>
-              <div>{initialTariffIndex}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>New Tariff Index</label>
-              <div>{newTariffIndex}</div>
-            </div>
-            <div className="modal-field">
-              <label>Unit</label>
-              <div>{unit}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>Generated By</label>
-              <div>{generatedBy}</div>
-            </div>
-            <div className="modal-field">
-              <label>Reason</label>
-              <div>{reason}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field">
-              <label>Timestamp</label>
-              <div>{timestamp}</div>
-            </div>
-          </div>
-
-          <div className="modal-grid">
-            <div className="modal-field modal-field-wide">
-              <label>Token Generated</label>
-              <div className="modal-input" style={{ minHeight: '96px' }}>
-                {tokenGenerated}
-              </div>
-            </div>
-          </div>
-
+          ))}
           <div className="modal-foot">
             <button type="button" className="btn-outline" onClick={onClose}>
-              Cancel
+              Close
             </button>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
+}
+
+function getTokenDetailRows(log: TokenGenerationRequest): DetailRow[] {
+  const optionalRows: Array<[string, string | number | boolean | null]> = [
+    ["Meter Type", log.meterType],
+    ["Meter Type 1", log.meterType1],
+    ["To Meter Type", log.toMeterType],
+    ["Initial SGC", log.oldSgc],
+    ["SGC", log.sgc],
+    ["To SGC", log.toSgc],
+    ["Initial Tariff Index", log.oldTi],
+    ["Tariff Index", log.ti],
+    ["To Tariff Index", log.toTi],
+    ["Unit", log.unit],
+    ["Number of KCT Tokens", log.allow === null ? null : log.allow ? 3 : 2],
+  ];
+
+  return [
+    { label: "Meter Number", value: log.meterNo || "—" },
+    { label: "Token Type", value: formatTokenType(log.tokenType) },
+    { label: "Organization", value: log.organisationName || "—" },
+    ...optionalRows
+      .filter(([, value]) => value !== null && value !== "")
+      .map(([label, value]) => ({ label, value: formatDetailValue(value) })),
+    { label: "Reason", value: log.reason || "—" },
+    { label: "Timestamp", value: formatTokenTimestamp(log.createdAt) },
+  ];
+}
+
+function chunkPairs<T>(items: T[]): T[][] {
+  const pairs: T[][] = [];
+  for (let index = 0; index < items.length; index += 2) {
+    pairs.push(items.slice(index, index + 2));
+  }
+  return pairs;
+}
+
+function sortByCreatedAt(logs: TokenGenerationRequest[], newestFirst: boolean) {
+  return [...logs].sort((a, b) => {
+    const diff =
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    return newestFirst ? -diff : diff;
+  });
+}
+
+function buildPageNumbers(
+  current: number,
+  total: number,
+): Array<number | "ellipsis"> {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+
+  const pages = [...new Set([1, current - 1, current, current + 1, total])]
+    .filter((pageNumber) => pageNumber >= 1 && pageNumber <= total)
+    .sort((a, b) => a - b);
+
+  return pages.flatMap((pageNumber, index) =>
+    index > 0 && pageNumber - pages[index - 1] > 1
+      ? (["ellipsis", pageNumber] as const)
+      : [pageNumber],
+  );
+}
+
+function formatTokenTimestamp(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}; ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatTokenType(value: string) {
+  if (!value.trim()) return "—";
+  return value
+    .trim()
+    .split(/\s+/)
+    .map((part) =>
+      part.toLowerCase() === "kct"
+        ? "KCT"
+        : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase(),
+    )
+    .join(" ");
+}
+
+function formatReasonPreview(reason: string) {
+  const trimmed = reason.trim();
+  if (!trimmed) return "—";
+  if (trimmed.length <= 12) return trimmed;
+  return `${trimmed.slice(0, 8)}....`;
+}
+
+function formatDetailValue(value: string | number | boolean | null) {
+  if (value === null) return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
 }
 
 function PlusCircleIcon() {
@@ -631,7 +653,7 @@ function PlusCircleIcon() {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 8v8M8 12h8" />
     </svg>
-  )
+  );
 }
 
 function SearchIcon() {
@@ -650,7 +672,7 @@ function SearchIcon() {
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
     </svg>
-  )
+  );
 }
 
 function ChevronRightIcon() {
@@ -668,7 +690,7 @@ function ChevronRightIcon() {
     >
       <path d="m9 6 6 6-6 6" />
     </svg>
-  )
+  );
 }
 
 function SortIcon() {
@@ -687,7 +709,7 @@ function SortIcon() {
       <path d="M8 5v14M8 5l-3 3M8 5l3 3" />
       <path d="M16 19V5M16 19l-3-3M16 19l3-3" />
     </svg>
-  )
+  );
 }
 
 function KebabIcon() {
@@ -703,7 +725,7 @@ function KebabIcon() {
       <circle cx="12" cy="12" r="1.6" />
       <circle cx="12" cy="19" r="1.6" />
     </svg>
-  )
+  );
 }
 
 function DocumentIcon() {
@@ -723,5 +745,5 @@ function DocumentIcon() {
       <path d="M14 3v5h5" />
       <path d="M9 13h6M9 17h4" />
     </svg>
-  )
+  );
 }
