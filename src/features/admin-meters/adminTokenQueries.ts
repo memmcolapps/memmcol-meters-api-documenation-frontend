@@ -73,7 +73,8 @@ export type TokenGenerationRequest = {
   tokenType: string
   organisationId: string
   organisationName: string
-  token: string | null
+   token?: string | null
+  generatedBy?: string | { id?: string; name?: string } | null
   meterNo: string
   meterType: string | null
   meterType1: string | null
@@ -130,26 +131,42 @@ function readString(record: Record<string, unknown>, key: string) {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
-function normalizeGeneratedToken(response: unknown, tokenType: TokenType,  ): GeneratedToken {
+const KCT_TOKEN_KEYS = ["kct1", "kct2", "kct3"] as const;
+
+function readTokenValue(record: Record<string, unknown>) {
+  const kctTokens = KCT_TOKEN_KEYS.map((key) => readString(record, key)).filter(
+    (value): value is string => value !== null,
+  );
+  if (kctTokens.length > 0) return kctTokens.join(" ");
+  return readString(record, "token");
+}
+
+function getProviderFailureReason(record: Record<string, unknown>) {
+  const providerText = readString(record, "token");
+  if (providerText) {
+    return `Token generation failed: ${providerText.replace(/(?<=\w)-(?=\w)/g, "")}`;
+  }
+  return "Token generation failed. The provider did not return a reason.";
+}
+
+function normalizeGeneratedToken(response: unknown, tokenType: TokenType, ): GeneratedToken {
   const record =
     response && typeof response === 'object'
       ? (response as Record<string, unknown>)
-      : {}
+      : {};
 
-  if (record.success === false) {
-    throw new Error(
-      readString(record, 'message') ?? 'The token could not be generated.',
-    )
+  const code = readString(record, "code");
+  if (record.success === false || (code !== null && code !== "SUCCESS")) {
+    throw new Error(getProviderFailureReason(record));
   }
 
   return {
     tokenType,
-    token: readString(record, 'token'),
-    message:
-      readString(record, 'message') ?? 'Token generated successfully',
-    timestamp: readString(record, 'timestamp'),
-    organisationName: readString(record, 'organisationName'),
-  }
+    token: readTokenValue(record),
+    message: readString(record, "message") ?? "Token generated successfully",
+    timestamp: readString(record, "timestamp"),
+    organisationName: readString(record, "organisationName"),
+  };
 }
 
 type GenerateTokenVariables = {
