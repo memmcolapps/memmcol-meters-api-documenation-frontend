@@ -180,8 +180,11 @@ function LogsPage() {
                     <th>Request ID</th>
                     <th>Request Time</th>
                     <th>API Service</th>
+                    <th>Meter No</th>
+                    <th>Token Generated</th>
                     <th>Code</th>
                     <th>Response</th>
+                    
                     <th>Credits</th>
                   </tr>
                 </thead>
@@ -191,6 +194,8 @@ function LogsPage() {
                       <td>{formatText(log.requestId)}</td>
                       <td>{formatDateTime(log.requestTime)}</td>
                       <td>{formatText(log.apiName)}</td>
+                      <td>{formatText(log.meterNo)}</td>
+                      <td>{formatText(log.tokenGenerated)}</td>
                       <td>
                         <span
                           className={`code-badge${log.code >= 400 ? ' is-error' : ' is-ok'}`}
@@ -199,6 +204,7 @@ function LogsPage() {
                         </span>
                       </td>
                       <td>{formatText(log.response)}</td>
+                      
                       <td>{formatNumber(log.creditsCharged)}</td>
                     </tr>
                   ))}

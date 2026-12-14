@@ -51,6 +51,8 @@ function OrganizationManagementPage() {
   const [addOrganisationOpen, setAddOrganisationOpen] = useState(false)
   const [assigningCredits, setAssigningCredits] =
     useState<AdminOrganisation | null>(null)
+  const [deductingCredits, setDeductingCredits] =
+    useState<AdminOrganisation | null>(null)
   const [suspending, setSuspending] = useState<AdminOrganisation | null>(null)
   const [reactivating, setReactivating] =
     useState<AdminOrganisation | null>(null)
@@ -331,6 +333,10 @@ function OrganizationManagementPage() {
                             setOpenMenu(null)
                             setReactivating(organisation)
                           }}
+                          onDeductCredits={() => {
+                            setOpenMenu(null)
+                            setDeductingCredits(organisation)
+                          }}
                         />
                       </td>
                     </tr>
@@ -377,6 +383,13 @@ function OrganizationManagementPage() {
         <AssignCreditsModal
           organisation={assigningCredits}
           onClose={() => setAssigningCredits(null)}
+        />
+      ) : null}
+
+      {deductingCredits ? (
+        <DeductCreditsModal
+          organisation={deductingCredits}
+          onClose={() => setDeductingCredits(null)}
         />
       ) : null}
 
@@ -750,6 +763,163 @@ function AssignCreditsModal({
   )
 }
 
+function DeductCreditsModal({
+  organisation,
+  onClose,
+}: {
+  organisation: AdminOrganisation
+  onClose: () => void
+}) {
+  const [amount, setAmount] = useState('')
+  const [reason, setReason] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'credits' | 'reason', string>>
+  >({})
+  const modalRef = useRef<HTMLDivElement>(null)
+  useDismiss(modalRef, onClose)
+
+  const parsedAmount = Number(amount.replace(/[^\d]/g, ''))
+
+  const clearFieldError = (field: 'credits' | 'reason') => {
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
+
+  const handleSubmit = () => {
+    const errors: Partial<Record<'credits' | 'reason', string>> = {}
+    if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
+      errors.credits = 'Enter credits greater than 0 to deduct.'
+    } else if (
+      typeof organisation.creditBalance === 'number' &&
+      parsedAmount > organisation.creditBalance
+    ) {
+      errors.credits = `You cannot deduct more than the current balance of ${formatNumber(
+        organisation.creditBalance,
+      )} credits.`
+    }
+    if (!reason.trim()) {
+      errors.reason = 'A reason is required when deducting credits.'
+    }
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+    onClose()
+  }
+
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deduct-credits-title"
+    >
+      <div className="modal" ref={modalRef}>
+        <div className="modal-head">
+          <div>
+            <h2 id="deduct-credits-title" className="modal-title">
+              Deduct Credits
+            </h2>
+            <p className="modal-subtitle">
+              Deduct credits from {organisationLabel(organisation)} — current
+              balance: {formatNumber(organisation.creditBalance)} credits.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="modal-body">
+          <div className="modal-field">
+            <label htmlFor="organisation-deduct-credits">
+              Credits to be deducted
+            </label>
+            <input
+              id="organisation-deduct-credits"
+              className="modal-input"
+              inputMode="numeric"
+              placeholder="E.g. 500,000"
+              value={amount}
+              aria-invalid={Boolean(fieldErrors.credits)}
+              aria-describedby={
+                fieldErrors.credits
+                  ? 'organisation-deduct-credits-error'
+                  : undefined
+              }
+              onChange={(event) => {
+                setAmount(event.target.value)
+                clearFieldError('credits')
+              }}
+            />
+            {fieldErrors.credits ? (
+              <p
+                id="organisation-deduct-credits-error"
+                className="modal-field-error"
+                role="alert"
+              >
+                {fieldErrors.credits}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="organisation-deduct-reason">
+              Reason <span className="req">*</span>
+            </label>
+            <textarea
+              id="organisation-deduct-reason"
+              className="modal-input"
+              rows={4}
+              placeholder="Enter reason for deduction"
+              value={reason}
+              aria-invalid={Boolean(fieldErrors.reason)}
+              aria-describedby={
+                fieldErrors.reason
+                  ? 'organisation-deduct-reason-error'
+                  : undefined
+              }
+              onChange={(event) => {
+                setReason(event.target.value)
+                clearFieldError('reason')
+              }}
+            />
+            {fieldErrors.reason ? (
+              <p
+                id="organisation-deduct-reason-error"
+                className="modal-field-error"
+                role="alert"
+              >
+                {fieldErrors.reason}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="modal-foot">
+            <button type="button" className="btn-neutral" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleSubmit}
+            >
+              Deduct
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SuspendOrganisationModal({
   organisation,
   isSubmitting,
@@ -870,6 +1040,7 @@ function OrganisationRowActions({
   onAssignCredits,
   onSuspend,
   onReactivate,
+  onDeductCredits,
 }: {
   isOpen: boolean
   organisation: AdminOrganisation
@@ -879,6 +1050,7 @@ function OrganisationRowActions({
   onAssignCredits: () => void
   onSuspend: () => void
   onReactivate: () => void
+  onDeductCredits: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, onClose, isOpen)
@@ -935,6 +1107,14 @@ function OrganisationRowActions({
               Reactivate Organization
             </button>
           )}
+          <button
+            type="button"
+            className="row-menu-item"
+            role="menuitem"
+            onClick={onDeductCredits}
+          >
+            <ArrowDownCircleIcon /> Deduct Credits
+          </button>
         </div>
       ) : null}
     </div>
@@ -1653,6 +1833,25 @@ function ArrowUpCircleIcon() {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 16V8" />
       <path d="m8 12 4-4 4 4" />
+    </svg>
+  )
+}
+
+function ArrowDownCircleIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12l4 4 4-4" />
     </svg>
   )
 }

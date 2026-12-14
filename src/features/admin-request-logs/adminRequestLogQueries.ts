@@ -24,6 +24,8 @@ export type AdminRequestLog = {
   response?: string | null
   creditsCharged?: number | null
   latencyMs?: number | null
+  meterNo?: string | null
+  tokenGenerated?: string | null
 }
 
 export type AdminRequestLogListParams = {

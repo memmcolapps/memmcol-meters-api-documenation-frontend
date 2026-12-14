@@ -116,6 +116,8 @@ function RequestLogsPage() {
                 <th>Organization</th>
                 <th>Request Time</th>
                 <th>API Service</th>
+                <th>Meter No</th>
+                <th>Token Generated</th>
                 <th>Code</th>
                 <th>Response</th>
               </tr>
@@ -134,6 +136,8 @@ function RequestLogsPage() {
                   <td>{formatText(log.organisation?.name)}</td>
                   <td>{formatDateTime(log.requestTime)}</td>
                   <td>{formatText(log.api?.name)}</td>
+                  <td>{formatText(log.meterNo)}</td>
+                  <td>{formatText(log.tokenGenerated)}</td>
                   <td>
                     <span
                       className={`code-badge${log.code !== null &&
