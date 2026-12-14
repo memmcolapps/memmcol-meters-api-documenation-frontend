@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
+import { useDismiss } from '../../../app/useDismiss'
 import { DateRangePicker, type DateRange } from '../../../app/DateRangePicker'
 import {
   formatDateTime,
@@ -26,6 +27,7 @@ function AuditLogsPage() {
   const [sortOrder, setSortOrder] =
     useState<AdminAuditLogSortOrder>('desc')
   const [page, setPage] = useState(1)
+  const [selectedLog, setSelectedLog] = useState<AdminAuditLog | null>(null)
 
   const auditLogsQuery = useAdminAuditLogs({
     search: search.trim() || undefined,
@@ -119,7 +121,20 @@ function AuditLogsPage() {
             </thead>
             <tbody>
               {logs.map((log) => (
-                <tr key={log.id}>
+                <tr
+                  key={log.id}
+                  className="is-clickable"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View audit log details for ${formatText(log.actor?.name)}`}
+                  onClick={() => setSelectedLog(log)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setSelectedLog(log)
+                    }
+                  }}
+                >
                   <td>
                     <p className="table-user">{formatText(log.actor?.name)}</p>
                     <p className="table-user-email">{formatText(log.actor?.email)}</p>
@@ -159,12 +174,99 @@ function AuditLogsPage() {
           </button>
         </nav>
       </AsyncState>
+
+      {selectedLog ? (
+        <AuditLogDetailsModal
+          log={selectedLog}
+          onClose={() => setSelectedLog(null)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function AuditLogDetailsModal({
+  log,
+  onClose,
+}: {
+  log: AdminAuditLog
+  onClose: () => void
+}) {
+  const modalRef = useRef<HTMLDivElement>(null)
+  useDismiss(modalRef, onClose)
+
+  const rows: { label: string; value: string; wide?: boolean }[] = [
+    { label: 'User', value: formatText(log.actor?.name) },
+    { label: 'Role', value: formatStatusLabel(log.actor?.role) },
+    { label: 'User Agent', value: formatText(log.userAgent) },
+    { label: 'IP Address', value: formatText(log.ipAddress) },
+    { label: 'Time Stamp', value: formatDateTime(log.createdAt) },
+    { label: 'Activity', value: formatText(log.activity) },
+  ]
+
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="audit-log-details-title"
+    >
+      <div className="modal" ref={modalRef}>
+        <div className="modal-head">
+          <h2 id="audit-log-details-title" className="modal-title">
+            View Details
+          </h2>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="modal-body">
+          <div className="modal-grid">
+            {rows.map((row) => (
+              <div
+                className={`modal-field${row.wide ? ' modal-field-wide' : ''}`}
+                key={row.label}
+              >
+                <label>{row.label}</label>
+                <div style={{ overflowWrap: 'anywhere' }}>{row.value}</div>
+              </div>
+            ))}
+          </div>
+          <div className="modal-field">
+            <label>Description</label>
+            <textarea
+              className="modal-input"
+              rows={3}
+              value={formatText(log.action)}
+              readOnly
+            />
+          </div>
+          <div className="modal-foot">
+            <button type="button" className="btn-outline" onClick={onClose}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
 const endOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
+
+function CloseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  )
+}
 
 function SearchIcon() {
   return (

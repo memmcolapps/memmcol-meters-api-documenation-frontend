@@ -16,6 +16,8 @@ export type UsageRecentLog = {
   code: number
   response: string
   creditsCharged: number
+  meterNo: string | null
+  tokenGenerated: string | null
 }
 
 export type UsageSummary = {

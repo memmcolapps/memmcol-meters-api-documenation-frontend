@@ -1805,6 +1805,19 @@ h1 {
   border-bottom: none;
 }
 
+.data-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.data-table tbody tr.is-clickable:hover td {
+  background: #f7f8f7;
+}
+
+.data-table tbody tr.is-clickable:focus-visible {
+  outline: 2px solid var(--app-green);
+  outline-offset: -2px;
+}
+
 .col-check {
   width: 1px;
 }
