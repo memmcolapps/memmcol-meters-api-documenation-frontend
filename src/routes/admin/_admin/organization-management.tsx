@@ -38,7 +38,7 @@ export const Route = createFileRoute('/admin/_admin/organization-management')({
 })
 
 const PAGE_SIZE = 20
-const ORG_METER_PAGE_SIZE = 7
+const ORG_METER_PAGE_SIZE = 10
 
 function OrganizationManagementPage() {
   const { showToast } = useToast()
