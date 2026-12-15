@@ -28,6 +28,10 @@ import {
   type AdminOrganisationSortOrder,
   type AdminOrganisationStatus,
 } from '../../../features/admin-organisations/adminOrganisationQueries'
+import {
+  getDeductOrganisationCreditsError,
+  useDeductOrganisationCredits,
+} from '../../../features/admin-credit-deductions/adminCreditDeductionQueries'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
   component: OrganizationManagementPage,
@@ -763,6 +767,8 @@ function AssignCreditsModal({
   )
 }
 
+type DeductCreditsField = 'credit' | 'description'
+
 function DeductCreditsModal({
   organisation,
   onClose,
@@ -773,14 +779,18 @@ function DeductCreditsModal({
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<'credits' | 'reason', string>>
+    Partial<Record<DeductCreditsField, string>>
   >({})
+  const deductCredits = useDeductOrganisationCredits()
+  const { showToast } = useToast()
   const modalRef = useRef<HTMLDivElement>(null)
-  useDismiss(modalRef, onClose)
+  useDismiss(modalRef, () => {
+    if (!deductCredits.isPending) onClose()
+  })
 
   const parsedAmount = Number(amount.replace(/[^\d]/g, ''))
 
-  const clearFieldError = (field: 'credits' | 'reason') => {
+  const clearFieldError = (field: DeductCreditsField) => {
     setFieldErrors((current) => {
       if (!current[field]) return current
       const next = { ...current }
@@ -789,24 +799,56 @@ function DeductCreditsModal({
     })
   }
 
-  const handleSubmit = () => {
-    const errors: Partial<Record<'credits' | 'reason', string>> = {}
+  const handleSubmit = async () => {
+    const errors: Partial<Record<DeductCreditsField, string>> = {}
     if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
-      errors.credits = 'Enter credits greater than 0 to deduct.'
+      errors.credit = 'Enter credits greater than 0 to deduct.'
     } else if (
       typeof organisation.creditBalance === 'number' &&
       parsedAmount > organisation.creditBalance
     ) {
-      errors.credits = `You cannot deduct more than the current balance of ${formatNumber(
+      errors.credit = `You cannot deduct more than the current balance of ${formatNumber(
         organisation.creditBalance,
       )} credits.`
     }
     if (!reason.trim()) {
-      errors.reason = 'A reason is required when deducting credits.'
+      errors.description = 'A reason is required when deducting credits.'
     }
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
-    onClose()
+
+    try {
+      const response = await deductCredits.mutateAsync({
+        organisationId: organisation.id,
+        credit: parsedAmount,
+        description: reason.trim(),
+      })
+      onClose()
+      showToast({
+        title: 'Credits deducted',
+        message: `${formatNumber(
+          response.credit,
+        )} credits deducted from ${organisationLabel(organisation)}.`,
+        variant: 'success',
+      })
+    } catch (error) {
+      const apiError = getDeductOrganisationCreditsError(error)
+      setFieldErrors(
+        apiError.fields as Partial<Record<DeductCreditsField, string>>,
+      )
+      showToast({
+        title: apiError.message,
+        message: [
+          [...new Set(Object.values(apiError.fields))].join(' '),
+          apiError.requestId
+            ? `Request ID: ${apiError.requestId}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
+        variant: 'error',
+      })
+    }
   }
 
   return (
@@ -832,6 +874,7 @@ function DeductCreditsModal({
             className="modal-close"
             aria-label="Close"
             onClick={onClose}
+            disabled={deductCredits.isPending}
           >
             <CloseIcon />
           </button>
@@ -848,24 +891,25 @@ function DeductCreditsModal({
               inputMode="numeric"
               placeholder="E.g. 500,000"
               value={amount}
-              aria-invalid={Boolean(fieldErrors.credits)}
+              disabled={deductCredits.isPending}
+              aria-invalid={Boolean(fieldErrors.credit)}
               aria-describedby={
-                fieldErrors.credits
+                fieldErrors.credit
                   ? 'organisation-deduct-credits-error'
                   : undefined
               }
               onChange={(event) => {
                 setAmount(event.target.value)
-                clearFieldError('credits')
+                clearFieldError('credit')
               }}
             />
-            {fieldErrors.credits ? (
+            {fieldErrors.credit ? (
               <p
                 id="organisation-deduct-credits-error"
                 className="modal-field-error"
                 role="alert"
               >
-                {fieldErrors.credits}
+                {fieldErrors.credit}
               </p>
             ) : null}
           </div>
@@ -880,38 +924,45 @@ function DeductCreditsModal({
               rows={4}
               placeholder="Enter reason for deduction"
               value={reason}
-              aria-invalid={Boolean(fieldErrors.reason)}
+              disabled={deductCredits.isPending}
+              aria-invalid={Boolean(fieldErrors.description)}
               aria-describedby={
-                fieldErrors.reason
+                fieldErrors.description
                   ? 'organisation-deduct-reason-error'
                   : undefined
               }
               onChange={(event) => {
                 setReason(event.target.value)
-                clearFieldError('reason')
+                clearFieldError('description')
               }}
             />
-            {fieldErrors.reason ? (
+            {fieldErrors.description ? (
               <p
                 id="organisation-deduct-reason-error"
                 className="modal-field-error"
                 role="alert"
               >
-                {fieldErrors.reason}
+                {fieldErrors.description}
               </p>
             ) : null}
           </div>
 
           <div className="modal-foot">
-            <button type="button" className="btn-neutral" onClick={onClose}>
+            <button
+              type="button"
+              className="btn-neutral"
+              onClick={onClose}
+              disabled={deductCredits.isPending}
+            >
               Cancel
             </button>
             <button
               type="button"
               className="btn-primary"
-              onClick={handleSubmit}
+              disabled={deductCredits.isPending}
+              onClick={() => void handleSubmit()}
             >
-              Deduct
+              {deductCredits.isPending ? 'Deducting…' : 'Deduct'}
             </button>
           </div>
         </div>

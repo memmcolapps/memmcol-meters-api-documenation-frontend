@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
 import { DatePicker } from '../../../app/DatePicker'
@@ -23,8 +23,13 @@ function RequestLogsPage() {
     useState<AdminRequestLogSortOrder>('desc')
   const [page, setPage] = useState(1)
 
+  const deferredSearch = useDeferredValue(search.trim())
+  const searchCode = /^\d{3}$/.test(deferredSearch)
+    ? Number(deferredSearch)
+    : undefined
+
   const activeFilters = {
-    search: search.trim() || undefined,
+    code: searchCode,
     from: from?.toISOString(),
     to: to?.toISOString(),
     sortOrder,
@@ -36,6 +41,10 @@ function RequestLogsPage() {
     limit: PAGE_SIZE,
   })
   const logs = toList<AdminRequestLog>(requestLogsQuery.data?.items)
+  const searchQuery = deferredSearch.toLowerCase()
+  const filteredLogs = searchQuery
+    ? logs.filter((log) => requestLogMatchesSearch(log, searchQuery))
+    : logs
   const pagination = requestLogsQuery.data?.pagination
   const currentPage = pagination?.page ?? page
   const totalPages = pagination?.totalPages ?? 1
@@ -60,8 +69,8 @@ function RequestLogsPage() {
           <div className="table-search">
             <input
               type="search"
-              placeholder="Search organization..."
-              aria-label="Search organizations"
+              placeholder="Search org, API, meter, token, code..."
+              aria-label="Search request logs by organization, API service, meter number, token, code, or response"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -123,14 +132,14 @@ function RequestLogsPage() {
               </tr>
             </thead>
             <tbody>
-              {logs.map((log, index) => (
+              {filteredLogs.map((log, index) => (
                 <tr key={log.id}>
                   <td className="col-check">
                     <input type="checkbox" aria-label={`Select log ${index + 1}`} />
                   </td>
                   <td>
                     {String(
-                      (currentPage - 1) * PAGE_SIZE + index + 1,
+                      (currentPage - 1) * PAGE_SIZE + logs.indexOf(log) + 1,
                     ).padStart(2, '0')}
                   </td>
                   <td>{formatText(log.organisation?.name)}</td>
@@ -152,6 +161,15 @@ function RequestLogsPage() {
                   <td>{formatText(log.response)}</td>
                 </tr>
               ))}
+              {filteredLogs.length === 0 ? (
+                <tr>
+                  <td className="org-meter-empty" colSpan={9}>
+                    {searchQuery
+                      ? 'No request logs match your search.'
+                      : 'No request logs found.'}
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
@@ -181,6 +199,32 @@ function RequestLogsPage() {
         </nav>
       </AsyncState>
     </div>
+  )
+}
+
+function requestLogMatchesSearch(log: AdminRequestLog, searchQuery: string) {
+  const values: unknown[] = [
+    log.id,
+    log.requestId,
+    log.organisation?.name,
+    log.organisation?.id,
+    log.requestTime,
+    typeof log.requestTime === 'string'
+      ? formatDateTime(log.requestTime)
+      : undefined,
+    log.api?.name,
+    log.api?.id,
+    log.meterNo,
+    log.tokenGenerated,
+    log.code,
+    log.response,
+  ]
+
+  return values.some(
+    (value) =>
+      value !== null &&
+      value !== undefined &&
+      String(value).toLowerCase().includes(searchQuery),
   )
 }
 
