@@ -84,7 +84,17 @@ export type AdminOrganisationMeter = {
 
 export type AdminOrganisationMeterListResponse = {
   items: AdminOrganisationMeter[]
+  pagination?: {
+    page: number
+    limit?: number
+    pageSize?: number
+    total?: number
+    totalItems?: number
+    totalPages?: number
+  }
 }
+
+const ADMIN_ORG_METER_FETCH_PAGE_SIZE = 100
 
 export type ChangeAdminOrganisationStatusInput = {
   organisationId: string
@@ -174,10 +184,40 @@ function listAdminOrganisations(params: AdminOrganisationListParams) {
   )
 }
 
-function listAdminOrganisationMeters(organisationId: string) {
-  return apiRequest<AdminOrganisationMeterListResponse>(
-    `/admin/organisations/meters/${encodeURIComponent(organisationId)}`,
+async function listAdminOrganisationMeters(organisationId: string) {
+  const path = `/admin/organisations/meters/${encodeURIComponent(organisationId)}`
+  const fetchPage = (page: number) =>
+    apiRequest<AdminOrganisationMeterListResponse>(
+      `${path}?page=${page}&limit=${ADMIN_ORG_METER_FETCH_PAGE_SIZE}`,
+    )
+
+  const firstPage = await fetchPage(1)
+  const firstItems = Array.isArray(firstPage.items) ? firstPage.items : []
+  const pagination = firstPage.pagination
+  const total = pagination?.total ?? pagination?.totalItems
+  const limit = pagination?.limit ?? pagination?.pageSize
+  const totalPages =
+    pagination?.totalPages ??
+    (total !== undefined && limit ? Math.ceil(total / limit) : 1)
+
+  if (totalPages <= 1) {
+    return { items: firstItems }
+  }
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      fetchPage(index + 2),
+    ),
   )
+
+  return {
+    items: [
+      ...firstItems,
+      ...remainingPages.flatMap((response) =>
+        Array.isArray(response.items) ? response.items : [],
+      ),
+    ],
+  }
 }
 
 async function changeAdminOrganisationStatus(
