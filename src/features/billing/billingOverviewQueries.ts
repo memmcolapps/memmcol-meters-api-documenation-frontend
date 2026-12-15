@@ -22,8 +22,8 @@ export type BillingOverviewPlan = {
   id: string;
   name: string;
   description: string;
-  amount: number;
-  credits: number;
+  amount: number | null;
+  credits: number | null;
   features: string[];
   cta: string;
   status: "ACTIVE";

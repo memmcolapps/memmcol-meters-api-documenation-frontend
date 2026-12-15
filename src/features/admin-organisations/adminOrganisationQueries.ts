@@ -56,6 +56,36 @@ export type AdminOrganisationListResponse = {
   }
 }
 
+export type AdminOrganisationMeterKeyChange = {
+  oldSgc?: string | number | null
+  newSgc?: string | number | null
+  oldKrn?: string | number | null
+  newKrn?: string | number | null
+  oldTariffIndex?: string | number | null
+  newTariffIndex?: string | number | null
+}
+
+export type AdminOrganisationMeter = {
+  id: string
+  meterNumber: string
+  simNumber?: string | null
+  manufacturer?: string | null
+  meterTypeId?: string | null
+  model?: string | null
+  meterClass?: string | null
+  meterCategory?: string | null
+  tariffType?: string | null
+  status: string
+  keyChange?: AdminOrganisationMeterKeyChange | null
+  dualKeyChange?: AdminOrganisationMeterKeyChange | null
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export type AdminOrganisationMeterListResponse = {
+  items: AdminOrganisationMeter[]
+}
+
 export type ChangeAdminOrganisationStatusInput = {
   organisationId: string
   status: AdminOrganisationStatus
@@ -124,6 +154,8 @@ export const adminOrganisationKeys = {
   lists: () => ['admin-organisations', 'list'] as const,
   list: (params: AdminOrganisationListParams) =>
     ['admin-organisations', 'list', params] as const,
+  meters: (organisationId: string) =>
+    ['admin-organisations', 'meters', organisationId] as const,
 }
 
 function listAdminOrganisations(params: AdminOrganisationListParams) {
@@ -139,6 +171,12 @@ function listAdminOrganisations(params: AdminOrganisationListParams) {
 
   return apiRequest<AdminOrganisationListResponse>(
     `/admin/organisations?${query.toString()}`,
+  )
+}
+
+function listAdminOrganisationMeters(organisationId: string) {
+  return apiRequest<AdminOrganisationMeterListResponse>(
+    `/admin/organisations/meters/${encodeURIComponent(organisationId)}`,
   )
 }
 
@@ -164,6 +202,14 @@ export function useAdminOrganisations(params: AdminOrganisationListParams) {
     queryKey: adminOrganisationKeys.list(params),
     queryFn: () => listAdminOrganisations(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminOrganisationMeters(organisationId: string) {
+  return useQuery({
+    queryKey: adminOrganisationKeys.meters(organisationId),
+    queryFn: () => listAdminOrganisationMeters(organisationId),
+    enabled: Boolean(organisationId),
   })
 }
 

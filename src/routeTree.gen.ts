@@ -35,6 +35,7 @@ import { Route as AppSettingsUserManagementRouteImport } from './routes/_app/set
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
 import { Route as AppSettingsApiKeysRouteImport } from './routes/_app/settings/api-keys'
 import { Route as AdminAdminMeterIntegrationIndexRouteImport } from './routes/admin/_admin/meter-integration/index'
+import { Route as AdminAdminGenerateTokenIndexRouteImport } from './routes/admin/_admin/generate-token/index'
 import { Route as AdminAdminApiManagementIndexRouteImport } from './routes/admin/_admin/api-management/index'
 import { Route as AdminAdminSettingsUserManagementRouteImport } from './routes/admin/_admin/settings/user-management'
 import { Route as AdminAdminSettingsProfileRouteImport } from './routes/admin/_admin/settings/profile'
@@ -177,6 +178,12 @@ const AdminAdminMeterIntegrationIndexRoute =
     path: '/meter-integration/',
     getParentRoute: () => AdminAdminRoute,
   } as any)
+const AdminAdminGenerateTokenIndexRoute =
+  AdminAdminGenerateTokenIndexRouteImport.update({
+    id: '/generate-token/',
+    path: '/generate-token/',
+    getParentRoute: () => AdminAdminRoute,
+  } as any)
 const AdminAdminApiManagementIndexRoute =
   AdminAdminApiManagementIndexRouteImport.update({
     id: '/api-management/',
@@ -256,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/profile': typeof AdminAdminSettingsProfileRoute
   '/admin/settings/user-management': typeof AdminAdminSettingsUserManagementRoute
   '/admin/api-management/': typeof AdminAdminApiManagementIndexRoute
+  '/admin/generate-token/': typeof AdminAdminGenerateTokenIndexRoute
   '/admin/meter-integration/': typeof AdminAdminMeterIntegrationIndexRoute
   '/admin/settings/plans/$planId': typeof AdminAdminSettingsPlansPlanIdRoute
   '/admin/settings/plans/purchases': typeof AdminAdminSettingsPlansPurchasesRoute
@@ -291,6 +299,7 @@ export interface FileRoutesByTo {
   '/admin/settings/profile': typeof AdminAdminSettingsProfileRoute
   '/admin/settings/user-management': typeof AdminAdminSettingsUserManagementRoute
   '/admin/api-management': typeof AdminAdminApiManagementIndexRoute
+  '/admin/generate-token': typeof AdminAdminGenerateTokenIndexRoute
   '/admin/meter-integration': typeof AdminAdminMeterIntegrationIndexRoute
   '/admin/settings/plans/$planId': typeof AdminAdminSettingsPlansPlanIdRoute
   '/admin/settings/plans/purchases': typeof AdminAdminSettingsPlansPurchasesRoute
@@ -328,6 +337,7 @@ export interface FileRoutesById {
   '/admin/_admin/settings/profile': typeof AdminAdminSettingsProfileRoute
   '/admin/_admin/settings/user-management': typeof AdminAdminSettingsUserManagementRoute
   '/admin/_admin/api-management/': typeof AdminAdminApiManagementIndexRoute
+  '/admin/_admin/generate-token/': typeof AdminAdminGenerateTokenIndexRoute
   '/admin/_admin/meter-integration/': typeof AdminAdminMeterIntegrationIndexRoute
   '/admin/_admin/settings/plans/$planId': typeof AdminAdminSettingsPlansPlanIdRoute
   '/admin/_admin/settings/plans/purchases': typeof AdminAdminSettingsPlansPurchasesRoute
@@ -365,6 +375,7 @@ export interface FileRouteTypes {
     | '/admin/settings/profile'
     | '/admin/settings/user-management'
     | '/admin/api-management/'
+    | '/admin/generate-token/'
     | '/admin/meter-integration/'
     | '/admin/settings/plans/$planId'
     | '/admin/settings/plans/purchases'
@@ -400,6 +411,7 @@ export interface FileRouteTypes {
     | '/admin/settings/profile'
     | '/admin/settings/user-management'
     | '/admin/api-management'
+    | '/admin/generate-token'
     | '/admin/meter-integration'
     | '/admin/settings/plans/$planId'
     | '/admin/settings/plans/purchases'
@@ -436,6 +448,7 @@ export interface FileRouteTypes {
     | '/admin/_admin/settings/profile'
     | '/admin/_admin/settings/user-management'
     | '/admin/_admin/api-management/'
+    | '/admin/_admin/generate-token/'
     | '/admin/_admin/meter-integration/'
     | '/admin/_admin/settings/plans/$planId'
     | '/admin/_admin/settings/plans/purchases'
@@ -641,6 +654,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAdminMeterIntegrationIndexRouteImport
       parentRoute: typeof AdminAdminRoute
     }
+    '/admin/_admin/generate-token/': {
+      id: '/admin/_admin/generate-token/'
+      path: '/generate-token'
+      fullPath: '/admin/generate-token/'
+      preLoaderRoute: typeof AdminAdminGenerateTokenIndexRouteImport
+      parentRoute: typeof AdminAdminRoute
+    }
     '/admin/_admin/api-management/': {
       id: '/admin/_admin/api-management/'
       path: '/api-management'
@@ -735,6 +755,7 @@ interface AdminAdminRouteChildren {
   AdminAdminSettingsProfileRoute: typeof AdminAdminSettingsProfileRoute
   AdminAdminSettingsUserManagementRoute: typeof AdminAdminSettingsUserManagementRoute
   AdminAdminApiManagementIndexRoute: typeof AdminAdminApiManagementIndexRoute
+  AdminAdminGenerateTokenIndexRoute: typeof AdminAdminGenerateTokenIndexRoute
   AdminAdminMeterIntegrationIndexRoute: typeof AdminAdminMeterIntegrationIndexRoute
   AdminAdminSettingsPlansPlanIdRoute: typeof AdminAdminSettingsPlansPlanIdRoute
   AdminAdminSettingsPlansPurchasesRoute: typeof AdminAdminSettingsPlansPurchasesRoute
@@ -753,6 +774,7 @@ const AdminAdminRouteChildren: AdminAdminRouteChildren = {
   AdminAdminSettingsProfileRoute: AdminAdminSettingsProfileRoute,
   AdminAdminSettingsUserManagementRoute: AdminAdminSettingsUserManagementRoute,
   AdminAdminApiManagementIndexRoute: AdminAdminApiManagementIndexRoute,
+  AdminAdminGenerateTokenIndexRoute: AdminAdminGenerateTokenIndexRoute,
   AdminAdminMeterIntegrationIndexRoute: AdminAdminMeterIntegrationIndexRoute,
   AdminAdminSettingsPlansPlanIdRoute: AdminAdminSettingsPlansPlanIdRoute,
   AdminAdminSettingsPlansPurchasesRoute: AdminAdminSettingsPlansPurchasesRoute,

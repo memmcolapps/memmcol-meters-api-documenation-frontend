@@ -18,20 +18,27 @@ import {
   getAdjustOrganisationCreditsError,
   getCreateAdminOrganisationError,
   useAdjustOrganisationCredits,
+  useAdminOrganisationMeters,
   useAdminOrganisations,
   useChangeAdminOrganisationStatus,
   useCreateAdminOrganisation,
   type AdminOrganisation,
+  type AdminOrganisationMeter,
   type AdminOrganisationSortBy,
   type AdminOrganisationSortOrder,
   type AdminOrganisationStatus,
 } from '../../../features/admin-organisations/adminOrganisationQueries'
+import {
+  getDeductOrganisationCreditsError,
+  useDeductOrganisationCredits,
+} from '../../../features/admin-credit-deductions/adminCreditDeductionQueries'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
   component: OrganizationManagementPage,
 })
 
 const PAGE_SIZE = 20
+const ORG_METER_PAGE_SIZE = 7
 
 function OrganizationManagementPage() {
   const { showToast } = useToast()
@@ -43,10 +50,15 @@ function OrganizationManagementPage() {
     useState<AdminOrganisationSortOrder>('desc')
   const [page, setPage] = useState(1)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [viewingOrganisation, setViewingOrganisation] =
+    useState<AdminOrganisation | null>(null)
   const [addOrganisationOpen, setAddOrganisationOpen] = useState(false)
   const [assigningCredits, setAssigningCredits] =
     useState<AdminOrganisation | null>(null)
+  const [deductingCredits, setDeductingCredits] =
+    useState<AdminOrganisation | null>(null)
   const [suspending, setSuspending] = useState<AdminOrganisation | null>(null)
+  
   const [reactivating, setReactivating] =
     useState<AdminOrganisation | null>(null)
   const [statusFieldErrors, setStatusFieldErrors] = useState<
@@ -126,6 +138,15 @@ function OrganizationManagementPage() {
         variant: 'error',
       })
     }
+  }
+
+  if (viewingOrganisation) {
+    return (
+      <OrganisationView
+        organisation={viewingOrganisation}
+        onBack={() => setViewingOrganisation(null)}
+      />
+    )
   }
 
   return (
@@ -299,6 +320,10 @@ function OrganizationManagementPage() {
                             )
                           }
                           onClose={() => setOpenMenu(null)}
+                          onView={() => {
+                            setOpenMenu(null)
+                            setViewingOrganisation(organisation)
+                          }}
                           onAssignCredits={() => {
                             setOpenMenu(null)
                             setAssigningCredits(organisation)
@@ -312,6 +337,10 @@ function OrganizationManagementPage() {
                             setStatusFieldErrors({})
                             setOpenMenu(null)
                             setReactivating(organisation)
+                          }}
+                          onDeductCredits={() => {
+                            setOpenMenu(null)
+                            setDeductingCredits(organisation)
                           }}
                         />
                       </td>
@@ -359,6 +388,13 @@ function OrganizationManagementPage() {
         <AssignCreditsModal
           organisation={assigningCredits}
           onClose={() => setAssigningCredits(null)}
+        />
+      ) : null}
+
+      {deductingCredits ? (
+        <DeductCreditsModal
+          organisation={deductingCredits}
+          onClose={() => setDeductingCredits(null)}
         />
       ) : null}
 
@@ -732,6 +768,210 @@ function AssignCreditsModal({
   )
 }
 
+type DeductCreditsField = 'credit' | 'description'
+
+function DeductCreditsModal({
+  organisation,
+  onClose,
+}: {
+  organisation: AdminOrganisation
+  onClose: () => void
+}) {
+  const [amount, setAmount] = useState('')
+  const [reason, setReason] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<DeductCreditsField, string>>
+  >({})
+  const deductCredits = useDeductOrganisationCredits()
+  const { showToast } = useToast()
+  const modalRef = useRef<HTMLDivElement>(null)
+  useDismiss(modalRef, () => {
+    if (!deductCredits.isPending) onClose()
+  })
+
+  const parsedAmount = Number(amount.replace(/[^\d]/g, ''))
+
+  const clearFieldError = (field: DeductCreditsField) => {
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
+
+  const handleSubmit = async () => {
+    const errors: Partial<Record<DeductCreditsField, string>> = {}
+    if (!Number.isSafeInteger(parsedAmount) || parsedAmount <= 0) {
+      errors.credit = 'Enter credits greater than 0 to deduct.'
+    } else if (
+      typeof organisation.creditBalance === 'number' &&
+      parsedAmount > organisation.creditBalance
+    ) {
+      errors.credit = `You cannot deduct more than the current balance of ${formatNumber(
+        organisation.creditBalance,
+      )} credits.`
+    }
+    if (!reason.trim()) {
+      errors.description = 'A reason is required when deducting credits.'
+    }
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    try {
+      const response = await deductCredits.mutateAsync({
+        organisationId: organisation.id,
+        credit: parsedAmount,
+        description: reason.trim(),
+      })
+      onClose()
+      showToast({
+        title: 'Credits deducted',
+        message: `${formatNumber(
+          response.credit,
+        )} credits deducted from ${organisationLabel(organisation)}.`,
+        variant: 'success',
+      })
+    } catch (error) {
+      const apiError = getDeductOrganisationCreditsError(error)
+      setFieldErrors(
+        apiError.fields as Partial<Record<DeductCreditsField, string>>,
+      )
+      showToast({
+        title: apiError.message,
+        message: [
+          [...new Set(Object.values(apiError.fields))].join(' '),
+          apiError.requestId
+            ? `Request ID: ${apiError.requestId}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
+        variant: 'error',
+      })
+    }
+  }
+
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deduct-credits-title"
+    >
+      <div className="modal" ref={modalRef}>
+        <div className="modal-head">
+          <div>
+            <h2 id="deduct-credits-title" className="modal-title">
+              Deduct Credits
+            </h2>
+            <p className="modal-subtitle">
+              Deduct credits from {organisationLabel(organisation)} — current
+              balance: {formatNumber(organisation.creditBalance)} credits.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={deductCredits.isPending}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="modal-body">
+          <div className="modal-field">
+            <label htmlFor="organisation-deduct-credits">
+              Credits to be deducted
+            </label>
+            <input
+              id="organisation-deduct-credits"
+              className="modal-input"
+              inputMode="numeric"
+              placeholder="E.g. 500,000"
+              value={amount}
+              disabled={deductCredits.isPending}
+              aria-invalid={Boolean(fieldErrors.credit)}
+              aria-describedby={
+                fieldErrors.credit
+                  ? 'organisation-deduct-credits-error'
+                  : undefined
+              }
+              onChange={(event) => {
+                setAmount(event.target.value)
+                clearFieldError('credit')
+              }}
+            />
+            {fieldErrors.credit ? (
+              <p
+                id="organisation-deduct-credits-error"
+                className="modal-field-error"
+                role="alert"
+              >
+                {fieldErrors.credit}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="organisation-deduct-reason">
+              Reason <span className="req">*</span>
+            </label>
+            <textarea
+              id="organisation-deduct-reason"
+              className="modal-input"
+              rows={4}
+              placeholder="Enter reason for deduction"
+              value={reason}
+              disabled={deductCredits.isPending}
+              aria-invalid={Boolean(fieldErrors.description)}
+              aria-describedby={
+                fieldErrors.description
+                  ? 'organisation-deduct-reason-error'
+                  : undefined
+              }
+              onChange={(event) => {
+                setReason(event.target.value)
+                clearFieldError('description')
+              }}
+            />
+            {fieldErrors.description ? (
+              <p
+                id="organisation-deduct-reason-error"
+                className="modal-field-error"
+                role="alert"
+              >
+                {fieldErrors.description}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="modal-foot">
+            <button
+              type="button"
+              className="btn-neutral"
+              onClick={onClose}
+              disabled={deductCredits.isPending}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={deductCredits.isPending}
+              onClick={() => void handleSubmit()}
+            >
+              {deductCredits.isPending ? 'Deducting…' : 'Deduct'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SuspendOrganisationModal({
   organisation,
   isSubmitting,
@@ -848,17 +1088,21 @@ function OrganisationRowActions({
   organisation,
   onToggle,
   onClose,
+  onView,
   onAssignCredits,
   onSuspend,
   onReactivate,
+  onDeductCredits,
 }: {
   isOpen: boolean
   organisation: AdminOrganisation
   onToggle: () => void
   onClose: () => void
+  onView: () => void
   onAssignCredits: () => void
   onSuspend: () => void
   onReactivate: () => void
+  onDeductCredits: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, onClose, isOpen)
@@ -878,6 +1122,14 @@ function OrganisationRowActions({
       </button>
       {isOpen ? (
         <div className="row-menu" style={menuStyle} role="menu">
+          <button
+            type="button"
+            className="row-menu-item"
+            role="menuitem"
+            onClick={onView}
+          >
+            <EyeIcon /> View Organization
+          </button>
           <button
             type="button"
             className="row-menu-item"
@@ -907,10 +1159,501 @@ function OrganisationRowActions({
               Reactivate Organization
             </button>
           )}
+          <button
+            type="button"
+            className="row-menu-item"
+            role="menuitem"
+            onClick={onDeductCredits}
+          >
+            <ArrowDownCircleIcon /> Deduct Credits
+          </button>
         </div>
       ) : null}
     </div>
   )
+}
+
+function OrganisationView({
+  organisation,
+}: {
+  organisation: AdminOrganisation
+  onBack: () => void
+}) {
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(1)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [detailMeter, setDetailMeter] = useState<AdminOrganisationMeter | null>(
+    null,
+  )
+  const metersQuery = useAdminOrganisationMeters(organisation.id)
+  const meters = metersQuery.data?.items ?? []
+  const statuses = [...new Set(meters.map((meter) => meter.status))].sort()
+  const filteredMeters = meters
+    .filter((meter) => {
+      const query = search.trim().toLowerCase()
+      return (
+        (!query ||
+          meter.meterNumber.toLowerCase().includes(query) ||
+          meter.simNumber?.toLowerCase().includes(query)) &&
+        (!status || meter.status === status)
+      )
+    })
+    .sort((left, right) =>
+      sortOrder === 'asc'
+        ? left.meterNumber.localeCompare(right.meterNumber)
+        : right.meterNumber.localeCompare(left.meterNumber),
+    )
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredMeters.length / ORG_METER_PAGE_SIZE),
+  )
+  const pageMeters = filteredMeters.slice(
+    (page - 1) * ORG_METER_PAGE_SIZE,
+    page * ORG_METER_PAGE_SIZE,
+  )
+
+  const downloadMeters = () => {
+    const headers = [
+      'Meter Number',
+      'SIM Number',
+      'Meter Manufacturer',
+      'Meter Model',
+      'Meter Class',
+      'Status',
+    ]
+    const rows = filteredMeters.map((meter) => [
+      meter.meterNumber,
+      meter.simNumber ?? '',
+      meter.manufacturer ?? '',
+      meter.model ?? '',
+      meter.meterClass ?? '',
+      meter.status,
+    ])
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(','),
+      )
+      .join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${organisation.businessName?.trim() || 'organization'}-meters.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
+  }
+
+  return (
+    <div className="dash org-view">
+      <header className="dash-head org-view-heading">
+        <h1 className="dash-title">Organization View</h1>
+        <p className="dash-subtitle">
+          Manage other organization information
+        </p>
+      </header>
+
+      <div className="dash-tabs" role="tablist">
+        <span className="dash-tab is-active" role="tab" aria-selected="true">
+          Summary
+        </span>
+      </div>
+
+      <section className="org-summary" aria-label="Organization summary">
+        <span className="org-summary-icon" aria-hidden="true">
+          <OrganizationBuildingIcon />
+        </span>
+        <div className="org-summary-copy">
+          <strong>{formatText(organisation.businessName)}</strong>
+          <span>
+            Owner:{' '}
+            {formatName(
+              organisation.owner?.firstName,
+              organisation.owner?.lastName,
+            )}
+          </span>
+          <span>Created at {formatDateTime(organisation.createdAt)}</span>
+        </div>
+        <span
+          className={`code-badge${statusBadgeClass(organisation.status)}`}
+        >
+          {formatStatusLabel(organisation.status)}
+        </span>
+      </section>
+
+      <section className="org-meter-card" aria-labelledby="org-meter-title">
+        <h2 id="org-meter-title" className="org-meter-title">
+          Meter List
+        </h2>
+        <div className="org-meter-toolbar">
+          <div className="org-meter-controls">
+            <div className="table-search">
+              <input
+                type="search"
+                placeholder="Search meter no..."
+                aria-label="Search meter number or SIM number"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value)
+                  setPage(1)
+                }}
+              />
+              <SearchIcon />
+            </div>
+            <button
+              type="button"
+              className="filter-btn org-sort-button"
+              aria-label={`Sort meter numbers ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
+              onClick={() =>
+                setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))
+              }
+            >
+              Sort <SortIcon />
+            </button>
+            <select
+              className="filter-btn"
+              aria-label="Filter meters by status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">All statuses</option>
+              {statuses.map((meterStatus) => (
+                <option key={meterStatus} value={meterStatus}>
+                  {formatStatusLabel(meterStatus)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            className="btn-outline btn-icon"
+            onClick={downloadMeters}
+          >
+            Download <DownloadIcon />
+          </button>
+        </div>
+
+        <AsyncState
+          isPending={metersQuery.isPending}
+          error={metersQuery.error}
+          onRetry={() => void metersQuery.refetch()}
+        >
+          <>
+            <div className="table-scroll" aria-busy={metersQuery.isFetching}>
+              <table className="data-table org-meter-table">
+                <thead>
+                  <tr>
+                    <th className="col-check">
+                      <input type="checkbox" aria-label="Select all meters" />
+                    </th>
+                    <th>S/N</th>
+                    <th>Meter no</th>
+                    <th>SIM Number</th>
+                    <th>Meter Manufacturer</th>
+                    <th>Meter Model</th>
+                    <th>Meter Class</th>
+                    <th>Status</th>
+                    <th className="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageMeters.map((meter, index) => (
+                    <tr key={meter.id}>
+                      <td className="col-check">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select meter ${(page - 1) * ORG_METER_PAGE_SIZE + index + 1}`}
+                        />
+                      </td>
+                      <td>
+                        {String(
+                          (page - 1) * ORG_METER_PAGE_SIZE + index + 1,
+                        ).padStart(2, '0')}
+                      </td>
+                      <td>{formatText(meter.meterNumber)}</td>
+                      <td>{formatText(meter.simNumber)}</td>
+                      <td>{formatText(meter.manufacturer)}</td>
+                      <td>{formatText(meter.model)}</td>
+                      <td>{formatText(meter.meterClass)}</td>
+                      <td>
+                        <span
+                          className={`code-badge${meter.status === 'ACTIVE' ? ' is-ok' : ' is-error'}`}
+                        >
+                          {formatStatusLabel(meter.status)}
+                        </span>
+                      </td>
+                      <td className="col-actions">
+                        <OrganisationMeterActions
+                          isOpen={openMenu === meter.id}
+                          meter={meter}
+                          onToggle={() =>
+                            setOpenMenu((current) =>
+                              current === meter.id ? null : meter.id,
+                            )
+                          }
+                          onClose={() => setOpenMenu(null)}
+                          onViewDetails={() => {
+                            setOpenMenu(null)
+                            setDetailMeter(meter)
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredMeters.length === 0 ? (
+                    <tr>
+                      <td className="org-meter-empty" colSpan={9}>
+                        {search || status
+                          ? 'No meters match your search or filter.'
+                          : 'No meters found for this organization.'}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+
+            <nav
+              className="pagination org-meter-pagination"
+              aria-label="Meter pages"
+            >
+              <button
+                type="button"
+                className="page-nav"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                <ChevronLeftIcon /> Previous
+              </button>
+              <span
+                className="org-page-numbers"
+                aria-label={`Page ${page} of ${pageCount}`}
+              >
+                Page {page} of {pageCount}
+              </span>
+              <button
+                type="button"
+                className="page-nav"
+                disabled={page >= pageCount}
+                onClick={() =>
+                  setPage((current) => Math.min(pageCount, current + 1))
+                }
+              >
+                Next <ChevronRightIcon />
+              </button>
+            </nav>
+          </>
+        </AsyncState>
+      </section>
+
+      {detailMeter ? (
+        <OrganisationMeterDetails
+          meter={detailMeter}
+          onClose={() => setDetailMeter(null)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function OrganisationMeterActions({
+  isOpen,
+  meter,
+  onToggle,
+  onClose,
+  onViewDetails,
+}: {
+  isOpen: boolean
+  meter: AdminOrganisationMeter
+  onToggle: () => void
+  onClose: () => void
+  onViewDetails: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, onClose, isOpen)
+  const { anchorRef, menuStyle } = useAnchoredMenu(isOpen)
+
+  return (
+    <div className="row-actions" ref={ref}>
+      <button
+        type="button"
+        ref={anchorRef}
+        className="row-kebab"
+        aria-label={`Actions for meter ${meter.meterNumber}`}
+        aria-expanded={isOpen}
+        onClick={onToggle}
+      >
+        <KebabIcon />
+      </button>
+      {isOpen ? (
+        <div className="row-menu" style={menuStyle} role="menu">
+          <button
+            type="button"
+            className="row-menu-item"
+            role="menuitem"
+            onClick={onViewDetails}
+          >
+            <EyeIcon /> View Details
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function OrganisationMeterDetails({
+  meter,
+  onClose,
+}: {
+  meter: AdminOrganisationMeter
+  onClose: () => void
+}) {
+  const modalRef = useRef<HTMLDivElement>(null)
+  useDismiss(modalRef, onClose)
+
+  return (
+    <div
+      className="modal-overlay org-meter-detail-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="meter-details-title"
+    >
+      <div className="org-meter-detail-modal" ref={modalRef}>
+        <div className="modal-head">
+          <h2
+            id="meter-details-title"
+            className="org-meter-detail-title"
+          >
+            Meter Details
+          </h2>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close meter details"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="org-meter-detail-grid">
+          <div>
+            <PrototypeDetailItem label="Meter Number" value={meter.meterNumber} />
+            <PrototypeDetailItem
+              label="Meter Manufacturer"
+              value={meter.manufacturer}
+            />
+            <PrototypeDetailItem label="Meter Model" value={meter.model} />
+            <PrototypeDetailItem
+              label="Meter Category"
+              value={meter.meterCategory}
+            />
+            <PrototypeDetailItem
+              label="Old SGC"
+              value={meter.keyChange?.oldSgc}
+            />
+            <PrototypeDetailItem
+              label="Old KRN"
+              value={meter.keyChange?.oldKrn}
+            />
+            <PrototypeDetailItem
+              label="Old Tariff Index"
+              value={meter.keyChange?.oldTariffIndex}
+            />
+          </div>
+          <div>
+            <PrototypeDetailItem label="SIM Number" value={meter.simNumber} />
+            <PrototypeDetailItem label="Meter Class" value={meter.meterClass} />
+            <PrototypeDetailItem
+              label="Tariff Type"
+              value={formatMeterTariffType(meter.tariffType)}
+            />
+            <PrototypeDetailItem
+              label="Status"
+              value={formatStatusLabel(meter.status)}
+            />
+            <PrototypeDetailItem
+              label="New SGC"
+              value={meter.keyChange?.newSgc}
+            />
+            <PrototypeDetailItem
+              label="New KRN"
+              value={meter.keyChange?.newKrn}
+            />
+            <PrototypeDetailItem
+              label="New Tariff Index"
+              value={meter.keyChange?.newTariffIndex}
+            />
+          </div>
+        </div>
+        {meter.dualKeyChange ? (
+          <section className="org-meter-dual-section">
+            <h3 className="org-meter-dual-title">Dual tariff keys</h3>
+            <div className="org-meter-detail-grid">
+              <div>
+                <PrototypeDetailItem
+                  label="Dual Old SGC"
+                  value={meter.dualKeyChange.oldSgc}
+                />
+                <PrototypeDetailItem
+                  label="Dual Old KRN"
+                  value={meter.dualKeyChange.oldKrn}
+                />
+                <PrototypeDetailItem
+                  label="Dual Old Tariff Index"
+                  value={meter.dualKeyChange.oldTariffIndex}
+                />
+              </div>
+              <div>
+                <PrototypeDetailItem
+                  label="Dual New SGC"
+                  value={meter.dualKeyChange.newSgc}
+                />
+                <PrototypeDetailItem
+                  label="Dual New KRN"
+                  value={meter.dualKeyChange.newKrn}
+                />
+                <PrototypeDetailItem
+                  label="Dual New Tariff Index"
+                  value={meter.dualKeyChange.newTariffIndex}
+                />
+              </div>
+            </div>
+          </section>
+        ) : null}
+        <div className="org-meter-detail-footer">
+          <button type="button" className="btn-outline" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PrototypeDetailItem({
+  label,
+  value,
+}: {
+  label: string
+  value: unknown
+}) {
+  return (
+    <div className="org-meter-detail-item">
+      <span>{label}</span>
+      <p>{formatText(value)}</p>
+    </div>
+  )
+}
+
+function formatMeterTariffType(value?: string | null) {
+  if (value === 'SINGLE_TARIFF') return 'Single tariff'
+  if (value === 'DUAL_TARIFF') return 'Dual tariff'
+  return formatText(value)
 }
 
 function statusBadgeClass(status?: AdminOrganisationStatus | null) {
@@ -938,6 +1681,117 @@ function SearchIcon() {
     >
       <circle cx="11" cy="11" r="8" />
       <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function DownloadIcon() {
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m7 10 5 5 5-5M12 15V3" />
+    </svg>
+  )
+}
+
+function SortIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m8 7 4-4 4 4M12 3v18m4-4-4 4-4-4" />
+    </svg>
+  )
+}
+
+function ChevronLeftIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  )
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  )
+}
+
+function OrganizationBuildingIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20" />
+      <path d="M9 7h2m2 0h2M9 11h2m2 0h2M9 15h2m2 0h2M10 21v-3h4v3" />
     </svg>
   )
 }
@@ -1031,6 +1885,25 @@ function ArrowUpCircleIcon() {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 16V8" />
       <path d="m8 12 4-4 4 4" />
+    </svg>
+  )
+}
+
+function ArrowDownCircleIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8 12l4 4 4-4" />
     </svg>
   )
 }

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { PlanFormModal, NigeriaFlagIcon } from '../../../../../app/PlanFormModal'
 import { useToast } from '../../../../../app/toastContext'
 import { formatAddedDate } from '../../../../../app/adminMeters'
+import { formatNumber } from '../../../../../lib/format'
 import {
   seededPlans,
   type Plan,
@@ -129,13 +130,13 @@ function PlanViewPage() {
             <span className="amount-prefix" aria-hidden="true">
               <NigeriaFlagIcon /> ₦
             </span>
-            <input value={plan.amount.toLocaleString()} readOnly aria-label="Amount in naira" />
+            <input value={formatNumber(plan.amount)} readOnly aria-label="Amount in naira" />
           </div>
         </div>
 
         <div className="modal-field">
           <label>Credits</label>
-          <input className="modal-input" value={plan.credits.toLocaleString()} readOnly />
+          <input className="modal-input" value={formatNumber(plan.credits)} readOnly />
         </div>
 
         <div className="modal-field">

@@ -54,6 +54,25 @@ function ForgotPasswordPage() {
     }
   }
 
+  const handleOtpPaste = (index: number, event: React.ClipboardEvent) => {
+    event.preventDefault()
+    const pastedData = event.clipboardData.getData('text')
+    const digits = pastedData.replace(/\D/g, '').slice(0, OTP_LENGTH - index)
+    
+    setOtp((prev) => {
+      const next = [...prev]
+      for (let i = 0; i < digits.length; i++) {
+        if (index + i < OTP_LENGTH) {
+          next[index + i] = digits[i]
+        }
+      }
+      return next
+    })
+    
+    const nextFocusIndex = Math.min(index + digits.length, OTP_LENGTH - 1)
+    otpRefs.current[nextFocusIndex]?.focus()
+  }
+
   const otpComplete = otp.every((digit) => digit !== '')
 
   const handleRequestOtp = async (event: React.FormEvent) => {
@@ -177,6 +196,7 @@ function ForgotPasswordPage() {
                     value={digit}
                     onChange={(event) => handleOtpChange(index, event.target.value)}
                     onKeyDown={(event) => handleOtpKeyDown(index, event)}
+                    onPaste={(event) => handleOtpPaste(index, event)}
                   />
                 ))}
               </div>

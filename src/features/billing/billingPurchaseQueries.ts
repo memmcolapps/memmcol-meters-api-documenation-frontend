@@ -22,6 +22,21 @@ export type StartBillingPurchaseInput = {
   planId: string
 }
 
+export type LogManualBillingPurchaseInput = {
+  orgId: string
+  planId: string
+  amount: number
+  credit: number
+}
+
+export type LogManualBillingPurchaseResponse = {
+  id: string
+  org: string
+  plan: string
+  amount: number
+  credit: number
+}
+
 /** Plan name, amount, and credits are snapshotted at time of purchase. */
 export type BillingPurchase = {
   id: string
@@ -193,6 +208,21 @@ async function startBillingPurchase(input: StartBillingPurchaseInput) {
   })
 }
 
+async function logManualBillingPurchase(input: LogManualBillingPurchaseInput) {
+  return apiRequest<LogManualBillingPurchaseResponse>(
+    '/admin/billing/purchases/manual',
+    {
+      method: 'POST',
+      json: {
+        orgId: input.orgId,
+        planId: input.planId,
+        amount: input.amount,
+        credit: input.credit,
+      },
+    },
+  )
+}
+
 export function useStartBillingPurchase() {
   const queryClient = useQueryClient()
 
@@ -203,6 +233,20 @@ export function useStartBillingPurchase() {
       if (stalePlanErrorCodes.has(getBillingPurchaseError(error).code ?? '')) {
         await queryClient.invalidateQueries({ queryKey: billingOverviewKeys.all })
       }
+    },
+  })
+}
+
+export function useLogManualBillingPurchase() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: logManualBillingPurchase,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: billingPurchaseKeys.adminLists() }),
+        queryClient.invalidateQueries({ queryKey: billingOverviewKeys.all }),
+      ])
     },
   })
 }
