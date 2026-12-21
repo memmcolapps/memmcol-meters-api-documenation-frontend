@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useDismiss } from "../../../../app/useDismiss";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
+import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
 import { ConfirmModal } from "../../../../app/ConfirmModal";
 import { useToast } from "../../../../app/toastContext";
 import { formatJson } from "../../../../lib/format";
@@ -20,6 +21,11 @@ import {
   type CreateAdminApiInput,
   type SortOrder,
 } from "../../../../features/admin-apis";
+import { adminApisQueryOptions } from "../../../../features/admin-apis/adminApiQueries";
+import { queryClient } from "../../../../lib/queryClient";
+import { SortOrderSelect } from "../../../../app/SortOrderSelect";
+import { defaultSortOrder, sortKindFor } from "../../../../lib/sort";
+import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "../../../../app/icons";
 
 type ApiFormValues = {
   name: string;
@@ -41,9 +47,13 @@ type StatusType = "ACTIVE" | "DEPRECATED";
 type PublicationType = "PUBLISHED" | "UNPUBLISHED";
 
 type SortByType = "name" | "cost" | "createdAt" | "updatedAt";
-type SortOrderType = "asc" | "desc";
 
 export const Route = createFileRoute("/admin/_admin/api-management/")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminApisQueryOptions({ sortBy: "updatedAt", sortOrder: "desc", page: 1, limit: 20 }));
+    void queryClient.prefetchQuery(adminApisQueryOptions({ status: "ACTIVE", limit: 100 }));
+  },
   component: ApiManagementPage,
 });
 
@@ -54,14 +64,15 @@ function ApiManagementPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusType | never>();
   const [publication, setPublication] = useState<PublicationType | never>();
-  const [sortBy, setSortBy] = useState<SortByType | never>();
-  const [sortOrder, setSortOrder] = useState<SortOrderType | never>();
+  const [sortBy, setSortBy] = useState<SortByType>("updatedAt");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const debouncedSearch = useDebouncedSearch(search);
   const { data, isLoading } = useAdminApis({
-    search: search.trim() || undefined,
+    search: debouncedSearch || undefined,
     status: status || undefined,
     publication: publication || undefined,
-    sortBy: sortBy || undefined,
-    sortOrder: sortOrder || undefined,
+    sortBy,
+    sortOrder,
     page,
     limit: 20,
   });
@@ -280,7 +291,10 @@ function ApiManagementPage() {
               placeholder="Search API..."
               aria-label="Search APIs"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
             <SearchIcon />
           </div>
@@ -315,7 +329,9 @@ function ApiManagementPage() {
             aria-label="Sort APIs"
             value={sortBy}
             onChange={(event) => {
-              setSortBy(event.target.value as SortByType | never);
+              const field = event.target.value as SortByType;
+              setSortBy(field);
+              setSortOrder(defaultSortOrder(sortKindFor(field)));
               setPage(1);
             }}
           >
@@ -324,25 +340,15 @@ function ApiManagementPage() {
             <option value="name">Name</option>
             <option value="cost">Cost</option>
           </select>
-          <select
-            className="filter-btn"
-            aria-label="Order APIs"
+          <SortOrderSelect
+            label="Order APIs"
+            kind={sortKindFor(sortBy)}
             value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as SortOrder | never);
+            onChange={(order) => {
+              setSortOrder(order);
               setPage(1);
             }}
-          >
-            <option value="">Order By</option>
-            <option value="asc">Ascending</option>
-            <option value="desc">Descending</option>
-          </select>
-          {/* <button type="button" className="filter-btn">
-            Filter <ChevronRightIcon />
-          </button>
-          <button type="button" className="filter-btn">
-            Sort <SortIcon />
-          </button> */}
+          />
         </div>
       </div>
 
@@ -350,9 +356,6 @@ function ApiManagementPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th className="col-check">
-                <input type="checkbox" aria-label="Select all rows" />
-              </th>
               <th>S/N</th>
               <th>API Name</th>
               <th>Route URL</th>
@@ -368,7 +371,7 @@ function ApiManagementPage() {
             {isLoading ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   style={{ textAlign: "center", padding: "2rem" }}
                 >
                   Loading APIs...
@@ -377,7 +380,7 @@ function ApiManagementPage() {
             ) : items.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={9}
                   style={{ textAlign: "center", padding: "2rem" }}
                 >
                   No APIs found.
@@ -386,12 +389,6 @@ function ApiManagementPage() {
             ) : (
               items.map((api, index) => (
                 <tr key={api.id}>
-                  <td className="col-check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select API ${index + 1}`}
-                    />
-                  </td>
                   <td>{String(index + 1).padStart(2, "0")}</td>
                   <td>{api.name}</td>
                   <td className="cell-truncate">{api.route}</td>
@@ -1066,116 +1063,6 @@ function RowActions({
   );
 }
 
-function PlusIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  );
-}
-
-function KebabIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
-
-function ClipboardIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="6" y="4" width="12" height="17" rx="2" />
-      <path d="M9 4.5V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5v1" />
-    </svg>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-      <path d="m15 5 4 4" />
-    </svg>
-  );
-}
-
 function CloudUpIcon() {
   return (
     <svg
@@ -1214,41 +1101,3 @@ function CloudDownIcon() {
   );
 }
 
-function BadgeCheckIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8.5 12.5 2.3 2.3 4.7-5" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-      <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  );
-}

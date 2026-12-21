@@ -1,10 +1,6 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
+import { patchCachedListItem } from '../../lib/optimistic'
 
 export type AdminOrganisationStatus = 'ACTIVE' | 'SUSPENDED'
 export type AdminOrganisationSortBy =
@@ -237,10 +233,16 @@ async function changeAdminOrganisationStatus(
   return response.organisation
 }
 
-export function useAdminOrganisations(params: AdminOrganisationListParams) {
-  return useQuery({
+export function adminOrganisationsQueryOptions(params: AdminOrganisationListParams) {
+  return queryOptions({
     queryKey: adminOrganisationKeys.list(params),
     queryFn: () => listAdminOrganisations(params),
+  })
+}
+
+export function useAdminOrganisations(params: AdminOrganisationListParams) {
+  return useQuery({
+    ...adminOrganisationsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }
@@ -258,8 +260,19 @@ export function useChangeAdminOrganisationStatus() {
 
   return useMutation({
     mutationFn: changeAdminOrganisationStatus,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
+    // Show the new status at once; undo it if the server refuses.
+    onMutate: async ({ organisationId, status }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        adminOrganisationKeys.lists(),
+        organisationId,
+        { status },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    // Re-sync in the background; the action is done once the server agrees.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: adminOrganisationKeys.lists(),
       })
     },

@@ -13,9 +13,18 @@ import {
   useAdminAuditLogs,
   type AdminAuditLog,
   type AdminAuditLogSortOrder,
+  adminAuditLogsQueryOptions,
 } from '../../../features/admin-audit-logs/adminAuditLogQueries'
+import { queryClient } from '../../../lib/queryClient'
+import { SortOrderSelect } from '../../../app/SortOrderSelect'
+import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/audit-logs')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminAuditLogsQueryOptions({ page: 1, limit: PAGE_SIZE, sortOrder: 'desc' }))
+  },
   component: AuditLogsPage,
 })
 
@@ -31,8 +40,8 @@ function AuditLogsPage() {
 
   const auditLogsQuery = useAdminAuditLogs({
     search: search.trim() || undefined,
-    from: range.from ? startOfDay(range.from).toISOString() : undefined,
-    to: range.to ? endOfDay(range.to).toISOString() : undefined,
+    from: range.from ? startOfDayIso(range.from) : undefined,
+    to: range.to ? endOfDayIso(range.to) : undefined,
     page,
     limit: PAGE_SIZE,
     sortOrder,
@@ -73,26 +82,16 @@ function AuditLogsPage() {
             />
             <SearchIcon />
           </div>
-          {/* <button type="button" className="filter-btn">
-            Filter <ChevronRightIcon />
-          </button>
-          <button type="button" className="filter-btn">
-            Sort <SortIcon />
-          </button> */}
-          <select
-            className="filter-btn"
-            aria-label="Audit log sort order"
+          <SortOrderSelect
+            label="Sort audit logs"
             value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as AdminAuditLogSortOrder)
+            onChange={(order) => {
+              setSortOrder(order)
               setPage(1)
             }}
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
+          />
           <DateRangePicker
-            placeholder="Date Range"
+            placeholder="Date range"
             value={range}
             onChange={(next) => {
               setRange(next)
@@ -257,46 +256,3 @@ function AuditLogDetailsModal({
   )
 }
 
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
-const endOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
-
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  )
-}
-
-// function SortIcon() {
-//   return (
-//     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-//       <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
-//     </svg>
-//   )
-// }
-
-function ChevronLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  )
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}

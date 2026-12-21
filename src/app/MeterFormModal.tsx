@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useDismiss } from './useDismiss'
 import type { SupportedMeter } from './adminMeters'
+import { CloseIcon } from './icons'
 
 export type MeterFormValues = Pick<
   SupportedMeter,
@@ -673,10 +674,3 @@ export function HlsSecurityDialog({
   )
 }
 
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  )
-}

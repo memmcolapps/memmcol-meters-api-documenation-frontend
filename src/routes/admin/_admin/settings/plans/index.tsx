@@ -1,4 +1,5 @@
-import { useDeferredValue, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDebouncedSearch } from '../../../../../app/useDebouncedValue'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useDismiss } from '../../../../../app/useDismiss'
 import { useAnchoredMenu } from '../../../../../app/useAnchoredMenu'
@@ -22,9 +23,16 @@ import {
   useCreateBillingPlan,
   useUpdateBillingPlan,
   type BillingPlan,
+  adminBillingPlansQueryOptions,
 } from '../../../../../features/billing/billingPlanQueries'
+import { queryClient } from '../../../../../lib/queryClient'
+import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from '../../../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminBillingPlansQueryOptions({ page: 1, limit: 20 }, queryClient))
+  },
   component: SubscriptionManagementPage,
 })
 
@@ -63,7 +71,7 @@ function SubscriptionManagementPage() {
   const [statusFieldErrors, setStatusFieldErrors] = useState<
     Partial<Record<StatusField, string>>
   >({})
-  const deferredSearch = useDeferredValue(search.trim())
+  const deferredSearch = useDebouncedSearch(search)
   const plansQuery = useAdminBillingPlans({
     search: deferredSearch || undefined,
     status: status || undefined,
@@ -253,9 +261,6 @@ function SubscriptionManagementPage() {
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>
-          <button type="button" className="filter-btn">
-            Sort <SortIcon />
-          </button>
         </div>
       </div>
 
@@ -279,9 +284,6 @@ function SubscriptionManagementPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th className="col-check">
-                      <input type="checkbox" aria-label="Select all rows" />
-                    </th>
                     <th>S/N</th>
                     <th>Name</th>
                     <th>Description</th>
@@ -295,9 +297,6 @@ function SubscriptionManagementPage() {
                 <tbody>
                   {plans.map((plan, index) => (
                     <tr key={plan.id}>
-                      <td className="col-check">
-                        <input type="checkbox" aria-label={`Select plan ${index + 1}`} />
-                      </td>
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *
@@ -545,68 +544,6 @@ function RowActions({
   )
 }
 
-function PlusIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  )
-}
-
-function SortIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
-    </svg>
-  )
-}
-
-function KebabIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  )
-}
-
-function ClipboardIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="6" y="4" width="12" height="17" rx="2" />
-      <path d="M9 4.5V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5v1" />
-    </svg>
-  )
-}
-
-function PencilIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-      <path d="m15 5 4 4" />
-    </svg>
-  )
-}
-
 function LockIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -616,11 +553,3 @@ function LockIcon() {
   )
 }
 
-function BadgeCheckIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8.5 12.5 2.3 2.3 4.7-5" />
-    </svg>
-  )
-}

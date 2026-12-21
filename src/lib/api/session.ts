@@ -37,6 +37,11 @@ export function markSessionActive(path: string) {
   if (isSessionRequest(path)) hasSession = true
 }
 
+/** A remembered sign-in counts as a session, so a 401 is treated as expiry. */
+export function resumeSession() {
+  hasSession = true
+}
+
 export function clearSession() {
   hasSession = false
 }

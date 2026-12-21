@@ -9,6 +9,7 @@ import {
   useBillingOverview,
   type BillingOverviewPlan,
   type CreditMovementSource,
+  billingOverviewQueryOptions,
 } from '../../features/billing/billingOverviewQueries'
 import {
   getBillingPurchaseError,
@@ -17,6 +18,7 @@ import {
   useStartBillingPurchase,
 } from '../../features/billing/billingPurchaseQueries'
 import { formatNaira, formatNumber } from '../../lib/format'
+import { queryClient } from '../../lib/queryClient'
 
 // Checkout returns the customer here with the purchase to report on.
 const billingSearchSchema = z.object({
@@ -24,6 +26,10 @@ const billingSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_app/billing')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(billingOverviewQueryOptions())
+  },
   component: BillingPage,
   validateSearch: billingSearchSchema,
 })

@@ -1,53 +1,94 @@
-import { useDeferredValue, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
-import { DatePicker } from '../../../app/DatePicker'
+import { DateRangePicker, type DateRange } from '../../../app/DateRangePicker'
+import { useAnchoredMenu } from '../../../app/useAnchoredMenu'
+import { useDebouncedSearch } from '../../../app/useDebouncedValue'
+import { useDismiss } from '../../../app/useDismiss'
 import { formatDateTime, formatText, toList } from '../../../lib/format'
+import { useAdminApis, adminApisQueryOptions } from '../../../features/admin-apis/adminApiQueries'
 import {
   useAdminRequestLogs,
   type AdminRequestLog,
+  type AdminRequestLogOutcome,
   type AdminRequestLogSortOrder,
+  adminRequestLogsQueryOptions,
 } from '../../../features/admin-request-logs/adminRequestLogQueries'
+import { queryClient } from '../../../lib/queryClient'
+import { SortOrderSelect } from '../../../app/SortOrderSelect'
+import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
+import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/request-logs')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminRequestLogsQueryOptions({ sortOrder: 'desc', page: 1, limit: PAGE_SIZE }))
+    void queryClient.prefetchQuery(adminApisQueryOptions({ page: 1, limit: 100 }))
+  },
   component: RequestLogsPage,
 })
 
 const PAGE_SIZE = 20
 
+const OUTCOME_OPTIONS: { value: AdminRequestLogOutcome | ''; label: string }[] = [
+  { value: '', label: 'All responses' },
+  { value: 'SUCCESS', label: 'Successful' },
+  { value: 'CLIENT_ERROR', label: 'Client errors (4xx)' },
+  { value: 'SERVER_ERROR', label: 'Server errors (5xx)' },
+]
+
+const EMPTY_RANGE: DateRange = { from: null, to: null }
+
 function RequestLogsPage() {
   const [search, setSearch] = useState('')
-  const [from, setFrom] = useState<Date | null>(null)
-  const [to, setTo] = useState<Date | null>(null)
+  const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
+  const [outcome, setOutcome] = useState<AdminRequestLogOutcome | ''>('')
+  const [apiId, setApiId] = useState('')
   const [sortOrder, setSortOrder] =
     useState<AdminRequestLogSortOrder>('desc')
   const [page, setPage] = useState(1)
 
-  const deferredSearch = useDeferredValue(search.trim())
-  const searchCode = /^\d{3}$/.test(deferredSearch)
-    ? Number(deferredSearch)
+  // One request after typing stops, instead of one per key.
+  const activeSearch = useDebouncedSearch(search)
+  // A 3-digit entry such as 404 filters by status code. Anything else is
+  // searched by the backend across all pages: organization, meter number,
+  // request ID and response message (not API name or token).
+  const searchCode = /^\d{3}$/.test(activeSearch)
+    ? Number(activeSearch)
     : undefined
 
-  const activeFilters = {
-    code: searchCode,
-    from: from?.toISOString(),
-    to: to?.toISOString(),
-    sortOrder,
-  }
-
   const requestLogsQuery = useAdminRequestLogs({
-    ...activeFilters,
+    search: searchCode === undefined ? activeSearch || undefined : undefined,
+    code: searchCode,
+    // Send whole days: the start of the first day to the end of the last.
+    from: range.from ? startOfDayIso(range.from) : undefined,
+    to: range.to ? endOfDayIso(range.to) : undefined,
+    outcome: outcome || undefined,
+    apiId: apiId || undefined,
+    sortOrder,
     page,
     limit: PAGE_SIZE,
   })
   const logs = toList<AdminRequestLog>(requestLogsQuery.data?.items)
-  const searchQuery = deferredSearch.toLowerCase()
-  const filteredLogs = searchQuery
-    ? logs.filter((log) => requestLogMatchesSearch(log, searchQuery))
-    : logs
   const pagination = requestLogsQuery.data?.pagination
   const currentPage = pagination?.page ?? page
-  const totalPages = pagination?.totalPages ?? 1
+  const totalPages = Math.max(1, pagination?.totalPages ?? 1)
+  const hasFilters = Boolean(search.trim() || range.from || outcome || apiId)
+
+  // Every API service, for the filter. The backend can't search by API name,
+  // so this filter is how admins find one service's logs across all pages.
+  const apisQuery = useAdminApis({ page: 1, limit: 100 })
+  const apiOptions = toList<{ id: string; name?: string | null }>(apisQuery.data?.items)
+    .filter((api) => api.name)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+
+  const clearFilters = () => {
+    setSearch('')
+    setRange(EMPTY_RANGE)
+    setOutcome('')
+    setApiId('')
+    setPage(1)
+  }
 
   return (
     <div className="dash">
@@ -69,8 +110,8 @@ function RequestLogsPage() {
           <div className="table-search">
             <input
               type="search"
-              placeholder="Search org, API, meter, token, code..."
-              aria-label="Search request logs by organization, API service, meter number, token, code, or response"
+              placeholder="Search org, meter, request ID or code..."
+              aria-label="Search request logs by organization, meter number, request ID, response or status code"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -79,30 +120,42 @@ function RequestLogsPage() {
             />
             <SearchIcon />
           </div>
-          <button type="button" className="filter-btn">
-            Filter <ChevronRightIcon />
-          </button>
-          <button type="button" className="filter-btn">
-            Sort <SortIcon />
-          </button>
+          <OutcomeFilterDropdown
+            value={outcome}
+            onChange={(next) => {
+              setOutcome(next)
+              setPage(1)
+            }}
+          />
           <select
-            className="filter-btn"
-            aria-label="Sort order"
-            value={sortOrder}
+            className="filter-btn filter-select-api"
+            aria-label="Filter by API service"
+            value={apiId}
             onChange={(event) => {
-              setSortOrder(event.target.value as AdminRequestLogSortOrder)
+              setApiId(event.target.value)
               setPage(1)
             }}
           >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
+            <option value="">All API services</option>
+            {apiOptions.map((api) => (
+              <option key={api.id} value={api.id}>
+                {api.name}
+              </option>
+            ))}
           </select>
-          <DatePicker
-            placeholder="Date Range"
-            initialDate={from ?? undefined}
-            onChange={(date) => {
-              setFrom(date)
-              setTo(date)
+          <SortOrderSelect
+            label="Sort request logs"
+            value={sortOrder}
+            onChange={(order) => {
+              setSortOrder(order)
+              setPage(1)
+            }}
+          />
+          <DateRangePicker
+            placeholder="Date range"
+            value={range}
+            onChange={(next) => {
+              setRange(next)
               setPage(1)
             }}
           />
@@ -118,9 +171,6 @@ function RequestLogsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th className="col-check">
-                  <input type="checkbox" aria-label="Select all rows" />
-                </th>
                 <th>S/N</th>
                 <th>Organization</th>
                 <th>Request Time</th>
@@ -132,14 +182,27 @@ function RequestLogsPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.map((log, index) => (
-                <tr key={log.id}>
-                  <td className="col-check">
-                    <input type="checkbox" aria-label={`Select log ${index + 1}`} />
+              {logs.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="table-empty">
+                    <p className="table-empty-text">
+                      {hasFilters
+                        ? 'No logs match your search or filters.'
+                        : 'No requests have been logged yet.'}
+                    </p>
+                    {hasFilters ? (
+                      <button type="button" className="filter-btn" onClick={clearFilters}>
+                        Clear filters
+                      </button>
+                    ) : null}
                   </td>
+                </tr>
+              ) : null}
+              {logs.map((log, index) => (
+                <tr key={log.id}>
                   <td>
                     {String(
-                      (currentPage - 1) * PAGE_SIZE + logs.indexOf(log) + 1,
+                      (currentPage - 1) * PAGE_SIZE + index + 1,
                     ).padStart(2, '0')}
                   </td>
                   <td>{formatText(log.organisation?.name)}</td>
@@ -161,15 +224,6 @@ function RequestLogsPage() {
                   <td>{formatText(log.response)}</td>
                 </tr>
               ))}
-              {filteredLogs.length === 0 ? (
-                <tr>
-                  <td className="org-meter-empty" colSpan={9}>
-                    {searchQuery
-                      ? 'No request logs match your search.'
-                      : 'No request logs found.'}
-                  </td>
-                </tr>
-              ) : null}
             </tbody>
           </table>
         </div>
@@ -202,61 +256,51 @@ function RequestLogsPage() {
   )
 }
 
-function requestLogMatchesSearch(log: AdminRequestLog, searchQuery: string) {
-  const values: unknown[] = [
-    log.id,
-    log.requestId,
-    log.organisation?.name,
-    log.organisation?.id,
-    log.requestTime,
-    typeof log.requestTime === 'string'
-      ? formatDateTime(log.requestTime)
-      : undefined,
-    log.api?.name,
-    log.api?.id,
-    log.meterNo,
-    log.tokenGenerated,
-    log.code,
-    log.response,
-  ]
+function OutcomeFilterDropdown({
+  value,
+  onChange,
+}: {
+  value: AdminRequestLogOutcome | ''
+  onChange: (value: AdminRequestLogOutcome | '') => void
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useDismiss(ref, () => setOpen(false), open)
+  const { anchorRef, menuStyle } = useAnchoredMenu(open, 200)
+  const active = OUTCOME_OPTIONS.find((option) => option.value === value)
 
-  return values.some(
-    (value) =>
-      value !== null &&
-      value !== undefined &&
-      String(value).toLowerCase().includes(searchQuery),
-  )
-}
-
-function SearchIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
+    <div className="filter-dropdown" ref={ref}>
+      <button
+        type="button"
+        ref={anchorRef}
+        className="filter-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {value && active ? active.label : 'Filter'} <ChevronRightIcon />
+      </button>
+      {open ? (
+        <div className="row-menu" style={menuStyle} role="menu">
+          {OUTCOME_OPTIONS.map((option) => (
+            <button
+              key={option.value || 'all'}
+              type="button"
+              className={`row-menu-item${value === option.value ? ' is-active' : ''}`}
+              role="menuitemradio"
+              aria-checked={value === option.value}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   )
 }
 
-function SortIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
-    </svg>
-  )
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  )
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { getApiErrorMessage } from '../lib/api/client'
 
+const SKELETON_ROWS = ['100%', '100%', '100%', '100%', '100%', '100%', '72%']
+
 export function AsyncState({
   isPending,
   error,
@@ -13,10 +15,19 @@ export function AsyncState({
   children: ReactNode
 }) {
   if (isPending) {
+    // Rows shaped like the content keep the layout steady while data loads,
+    // so nothing jumps when it arrives.
     return (
-      <div className="async-state" role="status" aria-live="polite">
-        <span className="async-spinner" aria-hidden="true" />
-        <p>Loading data…</p>
+      <div className="async-skeleton" role="status" aria-live="polite">
+        <span className="sr-only">Loading…</span>
+        {SKELETON_ROWS.map((width, index) => (
+          <span
+            key={index}
+            className="skeleton-row"
+            style={{ width }}
+            aria-hidden="true"
+          />
+        ))}
       </div>
     )
   }

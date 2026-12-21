@@ -1,12 +1,7 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
 import { billingOverviewKeys } from './billingOverviewQueries'
+import { patchCachedListItem } from '../../lib/optimistic'
 
 export type BillingPlanStatus = 'ACTIVE' | 'INACTIVE'
 
@@ -165,18 +160,28 @@ export function useCreateBillingPlan() {
   })
 }
 
-export function useAdminBillingPlans(params: AdminBillingPlanListParams) {
-  const queryClient = useQueryClient()
-
-  return useQuery({
+export function adminBillingPlansQueryOptions(
+  params: AdminBillingPlanListParams,
+  queryClient: QueryClient,
+) {
+  return queryOptions({
     queryKey: billingPlanKeys.adminList(params),
     queryFn: async () => {
       const response = await listAdminBillingPlans(params)
+      // Seed each plan's detail so opening a plan shows it at once.
       response.items.forEach((plan) => {
         queryClient.setQueryData(billingPlanKeys.detail(plan.id), plan)
       })
       return response
     },
+  })
+}
+
+export function useAdminBillingPlans(params: AdminBillingPlanListParams) {
+  const queryClient = useQueryClient()
+
+  return useQuery({
+    ...adminBillingPlansQueryOptions(params, queryClient),
     placeholderData: keepPreviousData,
   })
 }
@@ -204,15 +209,26 @@ export function useChangeBillingPlanStatus() {
 
   return useMutation({
     mutationFn: changeBillingPlanStatus,
-    onSuccess: async (plan) => {
+    // Show the new status at once; undo it if the server refuses.
+    onMutate: async ({ planId, status }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        billingPlanKeys.adminLists(),
+        planId,
+        { status },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    onSuccess: (plan) => {
       queryClient.setQueryData<BillingPlan>(
         billingPlanKeys.detail(plan.id),
         (current) => current ? { ...current, ...plan } : current,
       )
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: billingPlanKeys.adminLists() }),
-        queryClient.invalidateQueries({ queryKey: billingOverviewKeys.all }),
-      ])
+    },
+    // Re-sync in the background; the action is done once the server agrees.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: billingPlanKeys.adminLists() })
+      void queryClient.invalidateQueries({ queryKey: billingOverviewKeys.all })
     },
   })
 }

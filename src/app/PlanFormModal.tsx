@@ -6,6 +6,7 @@ import {
   type PlanFormField,
   type PlanFormValues,
 } from './adminPlans'
+import { CloseIcon } from './icons'
 
 export function PlanFormModal({
   title,
@@ -289,14 +290,6 @@ export function NigeriaFlagIcon() {
       <circle cx="10" cy="10" r="9.5" fill="#ffffff" stroke="#e1e5e1" />
       <path d="M0.5 10a9.5 9.5 0 0 1 6.2-8.9v17.8A9.5 9.5 0 0 1 0.5 10Z" fill="#1f8a4c" />
       <path d="M19.5 10a9.5 9.5 0 0 0-6.2-8.9v17.8a9.5 9.5 0 0 0 6.2-8.9Z" fill="#1f8a4c" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   )
 }

@@ -1,10 +1,6 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiDownload, apiRequest } from '../../lib/api/client'
+import { patchCachedListItem } from '../../lib/optimistic'
 
 export type MeterStatus = 'ACTIVE' | 'DEACTIVATED'
 
@@ -225,10 +221,16 @@ export const meterKeys = {
   detail: (meterId: string) => ['meters', 'detail', meterId] as const,
 }
 
-export function useMeters(params: MeterListParams) {
-  return useQuery({
+export function metersQueryOptions(params: MeterListParams) {
+  return queryOptions({
     queryKey: meterKeys.list(params),
     queryFn: () => listMeters(params),
+  })
+}
+
+export function useMeters(params: MeterListParams) {
+  return useQuery({
+    ...metersQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }
@@ -251,8 +253,13 @@ export function useDeleteMeter() {
 
   return useMutation({
     mutationFn: deleteMeter,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: meterKeys.lists() })
+    // Remove the row at once; put it back if the delete fails.
+    onMutate: async (id: string) => ({
+      rollback: await patchCachedListItem(queryClient, meterKeys.lists(), id, null),
+    }),
+    onError: (_error, _id, context) => context?.rollback(),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: meterKeys.lists() })
     },
   })
 }
@@ -274,6 +281,13 @@ export function useUpdateMeterStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: MeterStatus }) =>
       updateMeterStatus(id, { status }),
+    // Show the new status at once in every meter list; undo it on failure.
+    onMutate: async ({ id, status }) => ({
+      rollback: await patchCachedListItem(queryClient, meterKeys.lists(), id, {
+        status,
+      }),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
     onSuccess: (response) => {
       queryClient.setQueryData<MeterDetails | undefined>(
         meterKeys.detail(response.id),
@@ -281,21 +295,9 @@ export function useUpdateMeterStatus() {
           ? { ...current, status: response.status, updatedAt: response.updatedAt }
           : current,
       )
-      queryClient.setQueryData<MeterListResponse | undefined>(
-        meterKeys.lists(),
-        (current) => {
-          if (!current) return current
-          return {
-            ...current,
-            items: current.items.map((meter) =>
-              meter.id === response.id
-                ? { ...meter, status: response.status, updatedAt: response.updatedAt }
-                : meter,
-            ),
-          }
-        },
-      )
-      queryClient.invalidateQueries({ queryKey: meterKeys.lists() })
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: meterKeys.lists() })
     },
   })
 }

@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDebouncedSearch } from "../../app/useDebouncedValue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useToast } from "../../app/toastContext";
 import { useDismiss } from "../../app/useDismiss";
@@ -23,9 +24,17 @@ import {
   type MeterStatus,
   useUploadBulkMeterCSV,
   type BulkUploadMeterResponse,
+  metersQueryOptions,
 } from "../../features/meters/meterQueries";
+import { queryClient } from "../../lib/queryClient";
+import { SortOrderSelect } from "../../app/SortOrderSelect";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, KebabIcon, PlusIcon, SearchIcon } from "../../app/icons";
 
 export const Route = createFileRoute("/_app/meter")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(metersQueryOptions({ page: 1, pageSize: PAGE_SIZE, sortBy: "createdAt", sortOrder: "desc" }));
+  },
   component: MeterPage,
 });
 
@@ -185,7 +194,7 @@ function MeterPage() {
   const [editTarget, setEditTarget] = useState<Meter | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Meter | null>(null);
   const [detailMeterId, setDetailMeterId] = useState<string | null>(null);
-  const deferredSearch = useDeferredValue(search.trim());
+  const deferredSearch = useDebouncedSearch(search);
 
   const params = {
     page,
@@ -309,7 +318,8 @@ function MeterPage() {
             <option value="ACTIVE">Active</option>
             <option value="DEACTIVATED">Deactivated</option>
           </select>
-          <SortDropdown
+          <SortOrderSelect
+            label="Sort meters"
             value={sortOrder}
             onChange={(order) => {
               setSortOrder(order);
@@ -354,9 +364,6 @@ function MeterPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th className="col-check">
-                    <input type="checkbox" aria-label="Select all rows" />
-                  </th>
                   <th>S/N</th>
                   <th>Meter no</th>
                   <th>SIM Number</th>
@@ -370,12 +377,6 @@ function MeterPage() {
               <tbody>
                 {meters.map((meter, index) => (
                   <tr key={meter.id}>
-                    <td className="col-check">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select meter ${(page - 1) * PAGE_SIZE + index + 1}`}
-                      />
-                    </td>
                     <td>
                       {String((page - 1) * PAGE_SIZE + index + 1).padStart(
                         2,
@@ -1188,58 +1189,6 @@ function formatMeterEnum(value: string) {
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
-}
-
-function SortDropdown({
-  value,
-  onChange,
-}: {
-  value: "asc" | "desc";
-  onChange: (value: "asc" | "desc") => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(ref, () => setOpen(false), open);
-  const { anchorRef, menuStyle } = useAnchoredMenu(open);
-
-  const select = (order: "asc" | "desc") => {
-    onChange(order);
-    setOpen(false);
-  };
-
-  return (
-    <div className="filter-dropdown" ref={ref}>
-      <button
-        type="button"
-        ref={anchorRef}
-        className="filter-btn"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        Sort <SortIcon />
-      </button>
-      {open ? (
-        <div className="row-menu" style={menuStyle} role="menu">
-          <button
-            type="button"
-            className={`row-menu-item${value === "desc" ? " is-active" : ""}`}
-            role="menuitem"
-            onClick={() => select("desc")}
-          >
-            Descending
-          </button>
-          <button
-            type="button"
-            className={`row-menu-item${value === "asc" ? " is-active" : ""}`}
-            role="menuitem"
-            onClick={() => select("asc")}
-          >
-            Ascending
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 // EDIT METER MODAL
@@ -2084,24 +2033,6 @@ function BulkUploadModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function CloseIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
-
 function RowActions({
   isOpen,
   status,
@@ -2177,62 +2108,6 @@ function RowActions({
   );
 }
 
-function PlusIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  );
-}
-
-function SortIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
-    </svg>
-  );
-}
-
 function UploadIcon() {
   return (
     <svg
@@ -2249,77 +2124,6 @@ function UploadIcon() {
         stroke-linecap="round"
         stroke-linejoin="round"
       />
-    </svg>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
-      <path d="M5 21h14" />
-    </svg>
-  );
-}
-
-function KebabIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m9 18 6-6-6-6" />
     </svg>
   );
 }

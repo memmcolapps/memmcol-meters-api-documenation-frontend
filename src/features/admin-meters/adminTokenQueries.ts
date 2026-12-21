@@ -1,10 +1,5 @@
 import { useCallback, useRef } from 'react'
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
 
 export type TokenType = 'Credit token' | 'Kct token' | 'Clear tamper token'
@@ -216,10 +211,16 @@ export const tokenGenerationKeys = {
     ['admin-token-generation', 'list', params] as const,
 }
 
-export function useTokenGenerationRequests(params: TokenGenerationListParams) {
-  return useQuery({
+export function tokenGenerationRequestsQueryOptions(params: TokenGenerationListParams) {
+  return queryOptions({
     queryKey: tokenGenerationKeys.list(params),
     queryFn: () => listTokenGenerationRequests(params),
+  })
+}
+
+export function useTokenGenerationRequests(params: TokenGenerationListParams) {
+  return useQuery({
+    ...tokenGenerationRequestsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

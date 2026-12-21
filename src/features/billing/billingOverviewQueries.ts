@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "../../lib/api/client";
 
 export type CreditMovementSource =
   "CUSTOMER_PURCHASE" | "ADMIN_ADJUSTMENT" | "ENTERPRISE_AGREEMENT";
 
-console.log("CreditMovementSource type defined:");
 export type BillingOverviewMovement = {
   id: string;
   source: CreditMovementSource;
@@ -51,9 +50,13 @@ function getBillingOverview() {
   return apiRequest<BillingOverview>("/billing");
 }
 
-export function useBillingOverview() {
-  return useQuery({
+export function billingOverviewQueryOptions() {
+  return queryOptions({
     queryKey: billingOverviewKeys.overview(),
     queryFn: getBillingOverview,
   });
+}
+
+export function useBillingOverview() {
+  return useQuery(billingOverviewQueryOptions());
 }
