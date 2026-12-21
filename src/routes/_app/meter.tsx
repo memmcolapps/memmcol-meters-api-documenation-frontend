@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDebouncedSearch } from "../../app/useDebouncedValue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useToast } from "../../app/toastContext";
 import { useDismiss } from "../../app/useDismiss";
@@ -185,7 +186,7 @@ function MeterPage() {
   const [editTarget, setEditTarget] = useState<Meter | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Meter | null>(null);
   const [detailMeterId, setDetailMeterId] = useState<string | null>(null);
-  const deferredSearch = useDeferredValue(search.trim());
+  const deferredSearch = useDebouncedSearch(search);
 
   const params = {
     page,

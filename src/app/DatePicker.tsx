@@ -10,6 +10,8 @@ type DatePickerProps = {
   formatLabel?: (date: Date) => string
   /** Called whenever a day is picked. */
   onChange?: (date: Date) => void
+  /** When given, the calendar shows a Clear button that resets the picker. */
+  onClear?: () => void
   /** Class for the trigger button so it can match existing button styles. */
   triggerClassName?: string
   /** Which edge the popover aligns to. */
@@ -32,6 +34,7 @@ export function DatePicker({
   placeholder = 'Select date',
   formatLabel = (date) => date.toLocaleDateString(),
   onChange,
+  onClear,
   triggerClassName = 'filter-btn',
   align = 'left',
 }: DatePickerProps) {
@@ -63,6 +66,13 @@ export function DatePicker({
     setView(date)
     setOpen(false)
     onChange?.(date)
+  }
+
+  const clear = () => {
+    setSelected(null)
+    setView(new Date())
+    setOpen(false)
+    onClear?.()
   }
 
   return (
@@ -123,10 +133,15 @@ export function DatePicker({
             })}
           </div>
 
-          <div className="cal-foot">
+          <div className={`cal-foot${onClear ? ' cal-foot--range' : ''}`}>
             <button type="button" className="cal-today-btn" onClick={() => pick(new Date())}>
               Today
             </button>
+            {onClear ? (
+              <button type="button" className="cal-today-btn" onClick={clear}>
+                Clear
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

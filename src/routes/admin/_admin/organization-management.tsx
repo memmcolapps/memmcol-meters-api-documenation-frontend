@@ -1,4 +1,5 @@
-import { useDeferredValue, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
 import { ConfirmModal } from '../../../app/ConfirmModal'
@@ -63,7 +64,7 @@ function OrganizationManagementPage() {
   const [statusFieldErrors, setStatusFieldErrors] = useState<
     Partial<Record<'status' | 'reason', string>>
   >({})
-  const deferredSearch = useDeferredValue(search.trim())
+  const deferredSearch = useDebouncedSearch(search)
   const changeStatus = useChangeAdminOrganisationStatus()
   const organisationsQuery = useAdminOrganisations({
     search: deferredSearch || undefined,

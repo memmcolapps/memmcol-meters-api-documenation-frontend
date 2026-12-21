@@ -1,7 +1,8 @@
-import { useDeferredValue, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
 import { DatePicker } from '../../../app/DatePicker'
+import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { useDismiss } from '../../../app/useDismiss'
 import { useToast } from '../../../app/toastContext'
 import {
@@ -50,11 +51,11 @@ function IncidentReportPage() {
   const [resolving, setResolving] = useState<AdminIncident | null>(null)
   const resolveIncident = useResolveIncident()
   const { showToast } = useToast()
-  const deferredSearch = useDeferredValue(search.trim())
-  const deferredOrganisationId = useDeferredValue(organisationId.trim())
+  const debouncedSearch = useDebouncedSearch(search)
+  const debouncedOrganisationId = useDebouncedSearch(organisationId)
   const incidentsQuery = useAdminIncidents({
-    search: deferredSearch || undefined,
-    organisationId: deferredOrganisationId || undefined,
+    search: debouncedSearch || undefined,
+    organisationId: debouncedOrganisationId || undefined,
     status: status || undefined,
     severity: severity || undefined,
     from: from ? startOfDay(from) : undefined,
@@ -128,8 +129,8 @@ function IncidentReportPage() {
           <div className="table-search">
             <input
               type="search"
-              placeholder="Search organization..."
-              aria-label="Search incidents"
+              placeholder="Search title or request ID..."
+              aria-label="Search incidents by title or request ID"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -183,11 +184,19 @@ function IncidentReportPage() {
               setFrom(date)
               setPage(1)
             }}
+            onClear={() => {
+              setFrom(null)
+              setPage(1)
+            }}
           />
           <DatePicker
             placeholder="To date"
             onChange={(date) => {
               setTo(date)
+              setPage(1)
+            }}
+            onClear={() => {
+              setTo(null)
               setPage(1)
             }}
           />

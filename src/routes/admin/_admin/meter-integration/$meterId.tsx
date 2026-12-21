@@ -1,10 +1,10 @@
 import {
-  useDeferredValue,
   useEffect,
   useRef,
   useState,
   // type KeyboardEvent,
 } from "react";
+import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
 import { createFileRoute } from "@tanstack/react-router";
 import { AsyncState } from "../../../../app/AsyncState";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
@@ -313,7 +313,7 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
   // const { meterId } = Route.useParams();
   // const availableActions = useRealTimeActions(meterId).data;
 
-  const deferredSearch = useDeferredValue(search.trim());
+  const deferredSearch = useDebouncedSearch(search);
   const codesQuery = useObisCodes(meterIntegrationId, {
     search: deferredSearch || undefined,
     status: status || undefined,

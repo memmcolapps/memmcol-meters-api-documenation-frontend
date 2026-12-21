@@ -98,11 +98,19 @@ function LogsPage() {
               setFrom(date)
               setPage(1)
             }}
+            onClear={() => {
+              setFrom(null)
+              setPage(1)
+            }}
           />
           <DatePicker
             placeholder="To date"
             onChange={(date) => {
               setTo(date)
+              setPage(1)
+            }}
+            onClear={() => {
+              setTo(null)
               setPage(1)
             }}
           />

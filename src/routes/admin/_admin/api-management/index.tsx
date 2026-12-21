@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useDismiss } from "../../../../app/useDismiss";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
+import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
 import { ConfirmModal } from "../../../../app/ConfirmModal";
 import { useToast } from "../../../../app/toastContext";
 import { formatJson } from "../../../../lib/format";
@@ -56,8 +57,9 @@ function ApiManagementPage() {
   const [publication, setPublication] = useState<PublicationType | never>();
   const [sortBy, setSortBy] = useState<SortByType | never>();
   const [sortOrder, setSortOrder] = useState<SortOrderType | never>();
+  const debouncedSearch = useDebouncedSearch(search);
   const { data, isLoading } = useAdminApis({
-    search: search.trim() || undefined,
+    search: debouncedSearch || undefined,
     status: status || undefined,
     publication: publication || undefined,
     sortBy: sortBy || undefined,
@@ -280,7 +282,10 @@ function ApiManagementPage() {
               placeholder="Search API..."
               aria-label="Search APIs"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
             <SearchIcon />
           </div>

@@ -1,4 +1,5 @@
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
+import { useDebouncedSearch } from '../../../../../app/useDebouncedValue'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../../../app/AsyncState'
 import {
@@ -30,7 +31,7 @@ function BillingPurchasesPage() {
   >({})
   const logPayment = useLogManualBillingPurchase()
   const { showToast } = useToast()
-  const deferredOrganisationId = useDeferredValue(organisationId.trim())
+  const deferredOrganisationId = useDebouncedSearch(organisationId)
   const purchasesQuery = useAdminBillingPurchases({
     organisationId: deferredOrganisationId || undefined,
     status: status || undefined,

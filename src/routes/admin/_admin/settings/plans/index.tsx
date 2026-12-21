@@ -1,4 +1,5 @@
-import { useDeferredValue, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDebouncedSearch } from '../../../../../app/useDebouncedValue'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useDismiss } from '../../../../../app/useDismiss'
 import { useAnchoredMenu } from '../../../../../app/useAnchoredMenu'
@@ -63,7 +64,7 @@ function SubscriptionManagementPage() {
   const [statusFieldErrors, setStatusFieldErrors] = useState<
     Partial<Record<StatusField, string>>
   >({})
-  const deferredSearch = useDeferredValue(search.trim())
+  const deferredSearch = useDebouncedSearch(search)
   const plansQuery = useAdminBillingPlans({
     search: deferredSearch || undefined,
     status: status || undefined,

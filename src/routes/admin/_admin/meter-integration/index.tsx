@@ -1,4 +1,5 @@
-import { useDeferredValue, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDebouncedSearch } from '../../../../app/useDebouncedValue'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useDismiss } from '../../../../app/useDismiss'
 import { useAnchoredMenu } from '../../../../app/useAnchoredMenu'
@@ -60,7 +61,7 @@ function MeterIntegrationPage() {
   const [statusFieldErrors, setStatusFieldErrors] = useState<
     Partial<Record<MeterIntegrationStatusField, string>>
   >({})
-  const deferredSearch = useDeferredValue(search.trim())
+  const deferredSearch = useDebouncedSearch(search)
   const metersQuery = useMeterIntegrations({
     search: deferredSearch || undefined,
     status: status || undefined,

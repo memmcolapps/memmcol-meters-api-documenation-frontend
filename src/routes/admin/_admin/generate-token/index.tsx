@@ -1,4 +1,5 @@
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDismiss } from "../../../../app/useDismiss";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
@@ -50,7 +51,7 @@ function MtgPage() {
   const [generateFieldErrors, setGenerateFieldErrors] = useState<
     Record<string, string>
   >({});
-  const deferredSearch = useDeferredValue(search.trim());
+  const deferredSearch = useDebouncedSearch(search);
   const logsQuery = useTokenGenerationRequests({
     search: deferredSearch || undefined,
     tokenType: tokenType || undefined,

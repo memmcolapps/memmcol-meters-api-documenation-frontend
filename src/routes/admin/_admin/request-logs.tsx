@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
 import { DateRangePicker, type DateRange } from '../../../app/DateRangePicker'
 import { useAnchoredMenu } from '../../../app/useAnchoredMenu'
-import { useDebouncedValue } from '../../../app/useDebouncedValue'
+import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { useDismiss } from '../../../app/useDismiss'
 import { formatDateTime, formatText, toList } from '../../../lib/format'
 import {
@@ -36,10 +36,8 @@ function RequestLogsPage() {
     useState<AdminRequestLogSortOrder>('desc')
   const [page, setPage] = useState(1)
 
-  // One request after typing stops, instead of one per key. Clearing the
-  // box applies at once, so "Clear filters" sends a single request.
-  const debouncedSearch = useDebouncedValue(search.trim())
-  const activeSearch = search.trim() ? debouncedSearch : ''
+  // One request after typing stops, instead of one per key.
+  const activeSearch = useDebouncedSearch(search)
   // A 3-digit entry such as 404 filters by status code; anything else
   // searches organization names. Both run on the backend, across all pages.
   const searchCode = /^\d{3}$/.test(activeSearch)
