@@ -2548,6 +2548,12 @@ h1 {
   background: #f6f8f7;
 }
 
+/* Long API service names would stretch the toolbar; the open list still shows them in full. */
+.filter-select-api {
+  max-width: 14rem;
+  text-overflow: ellipsis;
+}
+
 .row-menu-item.is-active {
   background: #f6f8f7;
   font-weight: 600;

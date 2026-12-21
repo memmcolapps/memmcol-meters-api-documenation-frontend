@@ -6,6 +6,7 @@ import { useAnchoredMenu } from '../../../app/useAnchoredMenu'
 import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { useDismiss } from '../../../app/useDismiss'
 import { formatDateTime, formatText, toList } from '../../../lib/format'
+import { useAdminApis } from '../../../features/admin-apis/adminApiQueries'
 import {
   useAdminRequestLogs,
   type AdminRequestLog,
@@ -32,14 +33,16 @@ function RequestLogsPage() {
   const [search, setSearch] = useState('')
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
   const [outcome, setOutcome] = useState<AdminRequestLogOutcome | ''>('')
+  const [apiId, setApiId] = useState('')
   const [sortOrder, setSortOrder] =
     useState<AdminRequestLogSortOrder>('desc')
   const [page, setPage] = useState(1)
 
   // One request after typing stops, instead of one per key.
   const activeSearch = useDebouncedSearch(search)
-  // A 3-digit entry such as 404 filters by status code; anything else
-  // searches organization names. Both run on the backend, across all pages.
+  // A 3-digit entry such as 404 filters by status code. Anything else is
+  // searched by the backend across all pages: organization, meter number,
+  // request ID and response message (not API name or token).
   const searchCode = /^\d{3}$/.test(activeSearch)
     ? Number(activeSearch)
     : undefined
@@ -51,6 +54,7 @@ function RequestLogsPage() {
     from: range.from ? startOfDay(range.from).toISOString() : undefined,
     to: range.to ? endOfDay(range.to).toISOString() : undefined,
     outcome: outcome || undefined,
+    apiId: apiId || undefined,
     sortOrder,
     page,
     limit: PAGE_SIZE,
@@ -59,12 +63,20 @@ function RequestLogsPage() {
   const pagination = requestLogsQuery.data?.pagination
   const currentPage = pagination?.page ?? page
   const totalPages = Math.max(1, pagination?.totalPages ?? 1)
-  const hasFilters = Boolean(search.trim() || range.from || outcome)
+  const hasFilters = Boolean(search.trim() || range.from || outcome || apiId)
+
+  // Every API service, for the filter. The backend can't search by API name,
+  // so this filter is how admins find one service's logs across all pages.
+  const apisQuery = useAdminApis({ page: 1, limit: 100 })
+  const apiOptions = toList<{ id: string; name?: string | null }>(apisQuery.data?.items)
+    .filter((api) => api.name)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
 
   const clearFilters = () => {
     setSearch('')
     setRange(EMPTY_RANGE)
     setOutcome('')
+    setApiId('')
     setPage(1)
   }
 
@@ -88,8 +100,8 @@ function RequestLogsPage() {
           <div className="table-search">
             <input
               type="search"
-              placeholder="Search organization or code..."
-              aria-label="Search request logs by organization name or status code"
+              placeholder="Search org, meter, request ID or code..."
+              aria-label="Search request logs by organization, meter number, request ID, response or status code"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -105,6 +117,22 @@ function RequestLogsPage() {
               setPage(1)
             }}
           />
+          <select
+            className="filter-btn filter-select-api"
+            aria-label="Filter by API service"
+            value={apiId}
+            onChange={(event) => {
+              setApiId(event.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">All API services</option>
+            {apiOptions.map((api) => (
+              <option key={api.id} value={api.id}>
+                {api.name}
+              </option>
+            ))}
+          </select>
           <select
             className="filter-btn"
             aria-label="Sort order"
