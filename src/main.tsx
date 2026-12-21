@@ -35,8 +35,8 @@ declare module "@tanstack/react-router" {
 // manual logout required.
 // Remember who is signed in so a fresh load can skip waiting on the check.
 syncRememberedIdentity(queryClient, [
-  { name: "admin", queryKey: adminAuthKeys.current() },
-  { name: "customer", queryKey: profileKeys.current() },
+  { name: "admin", queryKey: adminAuthKeys.current(), path: "/admin/auth/me" },
+  { name: "customer", queryKey: profileKeys.current(), path: "/profile" },
 ]);
 
 setSessionExpiredHandler(async (scope) => {

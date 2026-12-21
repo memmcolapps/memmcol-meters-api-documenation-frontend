@@ -235,11 +235,15 @@ export function useMeters(params: MeterListParams) {
   })
 }
 
-export function useMeterDetails(meterId: string) {
-  return useQuery({
+export function meterDetailsQueryOptions(meterId: string) {
+  return queryOptions({
     queryKey: meterKeys.detail(meterId),
     queryFn: () => getMeter(meterId),
   })
+}
+
+export function useMeterDetails(meterId: string) {
+  return useQuery(meterDetailsQueryOptions(meterId))
 }
 
 export function useExportMeters() {

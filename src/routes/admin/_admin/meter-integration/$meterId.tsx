@@ -39,10 +39,19 @@ import {
   type UploadObisCodesInput,
 } from "../../../../features/admin-meters/adminMeterQueries";
 import { CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from "../../../../app/icons";
+import { queryClient } from "../../../../lib/queryClient";
+import { meterIntegrationQueryOptions, obisCodesQueryOptions } from "../../../../features/admin-meters/adminMeterQueries";
 
 export const Route = createFileRoute(
   "/admin/_admin/meter-integration/$meterId",
 )({
+  // Warm this meter's details and first OBIS page on hover or click.
+  loader: ({ params }) => {
+    void queryClient.prefetchQuery(meterIntegrationQueryOptions(params.meterId));
+    void queryClient.prefetchQuery(
+      obisCodesQueryOptions(params.meterId, { page: 1, limit: 50 }),
+    );
+  },
   component: MeterViewPage,
 });
 

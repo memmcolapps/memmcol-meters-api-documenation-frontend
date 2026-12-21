@@ -615,10 +615,16 @@ export function useMeterIntegrations(params: MeterIntegrationListParams) {
   })
 }
 
-export function useMeterIntegration(meterIntegrationId: string) {
-  return useQuery({
+export function meterIntegrationQueryOptions(meterIntegrationId: string) {
+  return queryOptions({
     queryKey: meterIntegrationKeys.detail(meterIntegrationId),
     queryFn: () => getMeterIntegration(meterIntegrationId),
+  })
+}
+
+export function useMeterIntegration(meterIntegrationId: string) {
+  return useQuery({
+    ...meterIntegrationQueryOptions(meterIntegrationId),
     refetchOnMount: 'always',
   })
 }
@@ -710,13 +716,22 @@ export function useCreateObisCode(meterIntegrationId: string) {
   })
 }
 
+export function obisCodesQueryOptions(
+  meterIntegrationId: string,
+  params: ObisCodeListParams,
+) {
+  return queryOptions({
+    queryKey: meterIntegrationKeys.obisCodeList(meterIntegrationId, params),
+    queryFn: () => listObisCodes(meterIntegrationId, params),
+  })
+}
+
 export function useObisCodes(
   meterIntegrationId: string,
   params: ObisCodeListParams,
 ) {
   return useQuery({
-    queryKey: meterIntegrationKeys.obisCodeList(meterIntegrationId, params),
-    queryFn: () => listObisCodes(meterIntegrationId, params),
+    ...obisCodesQueryOptions(meterIntegrationId, params),
     placeholderData: keepPreviousData,
   })
 }

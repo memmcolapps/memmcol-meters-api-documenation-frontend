@@ -14,6 +14,8 @@ import {
   type AdminApiCategory,
   type AdminApiPublication,
 } from "../../../../features/admin-apis";
+import { queryClient } from "../../../../lib/queryClient";
+import { adminApiQueryOptions } from "../../../../features/admin-apis/adminApiQueries";
 
 type ApiEditableField =
   | "name"
@@ -26,6 +28,10 @@ type ApiEditableField =
   | "documentationPosition";
 
 export const Route = createFileRoute("/admin/_admin/api-management/$apiId")({
+  // Warm this API's details on hover or click; never waits for them.
+  loader: ({ params }) => {
+    void queryClient.prefetchQuery(adminApiQueryOptions(params.apiId));
+  },
   component: ApiViewPage,
 });
 

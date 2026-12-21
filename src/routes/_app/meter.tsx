@@ -25,10 +25,12 @@ import {
   useUploadBulkMeterCSV,
   type BulkUploadMeterResponse,
   metersQueryOptions,
+  meterDetailsQueryOptions,
 } from "../../features/meters/meterQueries";
 import { queryClient } from "../../lib/queryClient";
 import { SortOrderSelect } from "../../app/SortOrderSelect";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, KebabIcon, PlusIcon, SearchIcon } from "../../app/icons";
+import { clickableRow } from "../../app/clickableRow";
 
 export const Route = createFileRoute("/_app/meter")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -376,7 +378,19 @@ function MeterPage() {
               </thead>
               <tbody>
                 {meters.map((meter, index) => (
-                  <tr key={meter.id}>
+                  <tr
+                    key={meter.id}
+                    {...clickableRow({
+                      onOpen: () => {
+                        setDetailMeterId(meter.id);
+                        setOpenMenu(null);
+                      },
+                      onIntent: () =>
+                        void queryClient.prefetchQuery(
+                          meterDetailsQueryOptions(meter.id),
+                        ),
+                    })}
+                  >
                     <td>
                       {String((page - 1) * PAGE_SIZE + index + 1).padStart(
                         2,

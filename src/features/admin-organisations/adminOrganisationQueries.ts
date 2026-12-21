@@ -247,10 +247,16 @@ export function useAdminOrganisations(params: AdminOrganisationListParams) {
   })
 }
 
-export function useAdminOrganisationMeters(organisationId: string) {
-  return useQuery({
+export function adminOrganisationMetersQueryOptions(organisationId: string) {
+  return queryOptions({
     queryKey: adminOrganisationKeys.meters(organisationId),
     queryFn: () => listAdminOrganisationMeters(organisationId),
+  })
+}
+
+export function useAdminOrganisationMeters(organisationId: string) {
+  return useQuery({
+    ...adminOrganisationMetersQueryOptions(organisationId),
     enabled: Boolean(organisationId),
   })
 }

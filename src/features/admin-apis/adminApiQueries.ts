@@ -220,15 +220,18 @@ export function useAdminApis(query?: AdminApiListQuery) {
   return useQuery(adminApisQueryOptions(query));
 }
 
-export function useAdminApi(id: string) {
-  return useQuery({
+export function adminApiQueryOptions(id: string) {
+  return queryOptions({
     queryKey: adminApiKeys.detail(id),
     queryFn: async () => {
       const res = await getAdminApi(id);
       return res.api;
     },
-    refetchOnMount: "always",
   });
+}
+
+export function useAdminApi(id: string) {
+  return useQuery({ ...adminApiQueryOptions(id), refetchOnMount: "always" });
 }
 
 export function useCreateAdminApi() {
