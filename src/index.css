@@ -2548,6 +2548,31 @@ h1 {
   background: #f6f8f7;
 }
 
+.row-menu-item.is-active {
+  background: #f6f8f7;
+  font-weight: 600;
+}
+
+/* Shown in place of table rows when a list comes back empty. */
+.data-table td.table-empty {
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.table-empty-text {
+  margin: 0 0 1rem;
+  color: var(--app-muted);
+  font-size: 0.95rem;
+}
+
+.table-empty-text:last-child {
+  margin-bottom: 0;
+}
+
+.table-empty .filter-btn {
+  display: inline-flex;
+}
+
 .row-menu-item.is-danger {
   color: #d64545;
 }

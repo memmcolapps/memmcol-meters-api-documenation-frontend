@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
-export type AdminRequestLogOutcome = 'SUCCESS' | 'FAILURE'
+// Values the backend accepts. It returns no rows for anything else (e.g. 'FAILURE').
+export type AdminRequestLogOutcome = 'SUCCESS' | 'CLIENT_ERROR' | 'SERVER_ERROR'
 export type AdminRequestLogSortOrder = 'asc' | 'desc'
 
 export type AdminRequestLogOrganisation = {
