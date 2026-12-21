@@ -15,6 +15,9 @@ import {
   adminRequestLogsQueryOptions,
 } from '../../../features/admin-request-logs/adminRequestLogQueries'
 import { queryClient } from '../../../lib/queryClient'
+import { SortOrderSelect } from '../../../app/SortOrderSelect'
+import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
+import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/request-logs')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -58,8 +61,8 @@ function RequestLogsPage() {
     search: searchCode === undefined ? activeSearch || undefined : undefined,
     code: searchCode,
     // Send whole days: the start of the first day to the end of the last.
-    from: range.from ? startOfDay(range.from).toISOString() : undefined,
-    to: range.to ? endOfDay(range.to).toISOString() : undefined,
+    from: range.from ? startOfDayIso(range.from) : undefined,
+    to: range.to ? endOfDayIso(range.to) : undefined,
     outcome: outcome || undefined,
     apiId: apiId || undefined,
     sortOrder,
@@ -140,20 +143,16 @@ function RequestLogsPage() {
               </option>
             ))}
           </select>
-          <select
-            className="filter-btn"
-            aria-label="Sort order"
+          <SortOrderSelect
+            label="Sort request logs"
             value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as AdminRequestLogSortOrder)
+            onChange={(order) => {
+              setSortOrder(order)
               setPage(1)
             }}
-          >
-            <option value="desc">Newest first</option>
-            <option value="asc">Oldest first</option>
-          </select>
+          />
           <DateRangePicker
-            placeholder="Date Range"
+            placeholder="Date range"
             value={range}
             onChange={(next) => {
               setRange(next)
@@ -172,9 +171,6 @@ function RequestLogsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th className="col-check">
-                  <input type="checkbox" aria-label="Select all rows" />
-                </th>
                 <th>S/N</th>
                 <th>Organization</th>
                 <th>Request Time</th>
@@ -188,7 +184,7 @@ function RequestLogsPage() {
             <tbody>
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="table-empty">
+                  <td colSpan={8} className="table-empty">
                     <p className="table-empty-text">
                       {hasFilters
                         ? 'No logs match your search or filters.'
@@ -204,9 +200,6 @@ function RequestLogsPage() {
               ) : null}
               {logs.map((log, index) => (
                 <tr key={log.id}>
-                  <td className="col-check">
-                    <input type="checkbox" aria-label={`Select log ${index + 1}`} />
-                  </td>
                   <td>
                     {String(
                       (currentPage - 1) * PAGE_SIZE + index + 1,
@@ -311,32 +304,3 @@ function OutcomeFilterDropdown({
   )
 }
 
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
-const endOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  )
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  )
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}

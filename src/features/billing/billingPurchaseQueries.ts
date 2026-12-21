@@ -176,14 +176,20 @@ export function useBillingPurchase(purchaseId: string | undefined) {
     queryFn: () => getBillingPurchase(purchaseId as string),
     enabled: Boolean(purchaseId),
     refetchInterval: (query) =>
-      query.state.data?.purchase.status === 'PENDING'
-        ? PURCHASE_POLL_INTERVAL
-        : false,
-    retry: (failureCount, error) => {
-      if (error instanceof ApiError && error.status === 404) return false
-      return failureCount < 3
-    },
+      purchasePollInterval(query.state.data?.purchase.status),
+    retry: shouldRetryPurchaseLookup,
   })
+}
+
+/** Keep checking only while payment is unconfirmed; a paid purchase is final. */
+export function purchasePollInterval(status: BillingPurchaseStatus | undefined) {
+  return status === 'PENDING' ? PURCHASE_POLL_INTERVAL : false
+}
+
+/** A 404 means the purchase isn't this organisation's; retrying can't help. */
+export function shouldRetryPurchaseLookup(failureCount: number, error: unknown) {
+  if (error instanceof ApiError && error.status === 404) return false
+  return failureCount < 3
 }
 
 export function adminBillingPurchasesQueryOptions(params: AdminBillingPurchaseListParams) {

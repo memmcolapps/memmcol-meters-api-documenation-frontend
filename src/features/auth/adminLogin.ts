@@ -5,6 +5,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
+import { rememberedIdentity } from '../../lib/rememberedIdentity'
 
 export type AdminLoginInput = {
   email: string
@@ -54,6 +55,10 @@ export function currentAdminQueryOptions() {
     queryKey: adminAuthKeys.current(),
     queryFn: getCurrentAdmin,
     retry: false,
+    // Seeded from this device so a fresh load doesn't wait on the check;
+    // marked stale so the check still runs right away in the background.
+    initialData: () => rememberedIdentity<AdminIdentity>('admin'),
+    initialDataUpdatedAt: 0,
   })
 }
 

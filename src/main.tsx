@@ -9,6 +9,9 @@ import { ToastProvider } from "./app/Toast";
 import { RouteError } from "./app/RouteError";
 import { emitToast } from "./app/toastContext";
 import { setSessionExpiredHandler } from "./lib/api/session";
+import { syncRememberedIdentity } from "./lib/rememberedIdentity";
+import { adminAuthKeys } from "./features/auth/adminLogin";
+import { profileKeys } from "./features/profile/profileQueries";
 
 // A render that throws is contained to the failing route instead of blanking
 // the whole app with the router's default fallback.
@@ -30,6 +33,12 @@ declare module "@tanstack/react-router" {
 
 // Any 401 from an authenticated endpoint signs the user out on the spot — no
 // manual logout required.
+// Remember who is signed in so a fresh load can skip waiting on the check.
+syncRememberedIdentity(queryClient, [
+  { name: "admin", queryKey: adminAuthKeys.current() },
+  { name: "customer", queryKey: profileKeys.current() },
+]);
+
 setSessionExpiredHandler(async (scope) => {
   const to = scope === "admin" ? "/admin/login" : "/login";
   if (router.state.location.pathname === to) return;

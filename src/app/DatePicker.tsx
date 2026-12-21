@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useDismiss } from './useDismiss'
+import { CalendarIcon } from './icons'
 
 type DatePickerProps = {
   /** Initial selected date (defaults to none). */
@@ -146,15 +147,6 @@ export function DatePicker({
         </div>
       ) : null}
     </div>
-  )
-}
-
-function CalendarIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4" />
-    </svg>
   )
 }
 

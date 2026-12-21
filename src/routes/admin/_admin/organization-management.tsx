@@ -35,6 +35,9 @@ import {
   useDeductOrganisationCredits,
 } from '../../../features/admin-credit-deductions/adminCreditDeductionQueries'
 import { queryClient } from '../../../lib/queryClient'
+import { SortOrderSelect } from '../../../app/SortOrderSelect'
+import { defaultSortOrder, sortKindFor } from '../../../lib/sort'
+import { CloseIcon, KebabIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -212,7 +215,9 @@ function OrganizationManagementPage() {
             aria-label="Sort organizations by"
             value={sortBy}
             onChange={(event) => {
-              setSortBy(event.target.value as AdminOrganisationSortBy)
+              const field = event.target.value as AdminOrganisationSortBy
+              setSortBy(field)
+              setSortOrder(defaultSortOrder(sortKindFor(field)))
               setPage(1)
             }}
           >
@@ -220,18 +225,15 @@ function OrganizationManagementPage() {
             <option value="businessName">Business name</option>
             <option value="creditBalance">Credit balance</option>
           </select>
-          <select
-            className="filter-btn"
-            aria-label="Organization sort order"
+          <SortOrderSelect
+            label="Organization sort order"
+            kind={sortKindFor(sortBy)}
             value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as AdminOrganisationSortOrder)
+            onChange={(order) => {
+              setSortOrder(order)
               setPage(1)
             }}
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
+          />
           {hasFilters ? (
             <button type="button" className="btn-neutral" onClick={resetFilters}>
               Clear filters
@@ -1308,16 +1310,12 @@ function OrganisationView({
               />
               <SearchIcon />
             </div>
-            <button
-              type="button"
-              className="filter-btn org-sort-button"
-              aria-label={`Sort meter numbers ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
-              onClick={() =>
-                setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))
-              }
-            >
-              Sort <SortIcon />
-            </button>
+            <SortOrderSelect
+              label="Sort meter numbers"
+              kind="text"
+              value={sortOrder}
+              onChange={setSortOrder}
+            />
             <select
               className="filter-btn"
               aria-label="Filter meters by status"
@@ -1354,9 +1352,6 @@ function OrganisationView({
               <table className="data-table org-meter-table">
                 <thead>
                   <tr>
-                    <th className="col-check">
-                      <input type="checkbox" aria-label="Select all meters" />
-                    </th>
                     <th>S/N</th>
                     <th>Meter no</th>
                     <th>SIM Number</th>
@@ -1370,12 +1365,6 @@ function OrganisationView({
                 <tbody>
                   {pageMeters.map((meter, index) => (
                     <tr key={meter.id}>
-                      <td className="col-check">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select meter ${(page - 1) * ORG_METER_PAGE_SIZE + index + 1}`}
-                        />
-                      </td>
                       <td>
                         {String(
                           (page - 1) * ORG_METER_PAGE_SIZE + index + 1,
@@ -1413,7 +1402,7 @@ function OrganisationView({
                   ))}
                   {filteredMeters.length === 0 ? (
                     <tr>
-                      <td className="org-meter-empty" colSpan={9}>
+                      <td className="org-meter-empty" colSpan={8}>
                         {search || status
                           ? 'No meters match your search or filter.'
                           : 'No meters found for this organization.'}
@@ -1729,24 +1718,6 @@ function DownloadIcon() {
   )
 }
 
-function SortIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m8 7 4-4 4 4M12 3v18m4-4-4 4-4-4" />
-    </svg>
-  )
-}
-
 function ChevronLeftIcon() {
   return (
     <svg
@@ -1798,40 +1769,6 @@ function OrganizationBuildingIcon() {
     >
       <path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20" />
       <path d="M9 7h2m2 0h2M9 11h2m2 0h2M9 15h2m2 0h2M10 21v-3h4v3" />
-    </svg>
-  )
-}
-
-function KebabIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   )
 }

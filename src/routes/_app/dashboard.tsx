@@ -8,6 +8,7 @@ import {
   dashboardSummaryQueryOptions,
 } from "../../features/customer-dashboard/customerDashboardQueries";
 import { queryClient } from "../../lib/queryClient";
+import { ApiIcon } from "../../app/icons";
 
 export const Route = createFileRoute("/_app/dashboard")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -292,21 +293,3 @@ function buildTicks(max: number) {
   return [5, 4, 3, 2, 1, 0].map((n) => step * n);
 }
 
-function ApiIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2" y="7" width="20" height="10" rx="2" />
-      <path d="M7 12h.01M12 12h.01M17 12h.01" />
-    </svg>
-  );
-}

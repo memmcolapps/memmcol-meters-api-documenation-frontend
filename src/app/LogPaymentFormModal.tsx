@@ -4,6 +4,7 @@ import { NigeriaFlagIcon } from './PlanFormModal'
 import { useAdminOrganisations } from '../features/admin-organisations/adminOrganisationQueries'
 import { useAdminBillingPlans } from '../features/billing/billingPlanQueries'
 import type { LogManualBillingPurchaseInput } from '../features/billing/billingPurchaseQueries'
+import { CloseIcon } from './icons'
 
 export type LogPaymentFormField = 'orgId' | 'planId' | 'amount' | 'credit'
 
@@ -187,10 +188,3 @@ function parsePaymentNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  )
-}

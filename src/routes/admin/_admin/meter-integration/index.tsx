@@ -31,6 +31,7 @@ import {
   meterIntegrationsQueryOptions,
 } from '../../../../features/admin-meters/adminMeterQueries'
 import { queryClient } from '../../../../lib/queryClient'
+import { ChevronRightIcon, ClipboardIcon, KebabIcon, PencilIcon, PlusCircleIcon, PlusIcon, SearchIcon, TrashIcon } from '../../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/meter-integration/')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -239,9 +240,6 @@ function MeterIntegrationPage() {
               setPage(1)
             }}
           />
-          <button type="button" className="filter-btn">
-            Sort <SortIcon />
-          </button>
         </div>
       </div>
 
@@ -260,9 +258,6 @@ function MeterIntegrationPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th className="col-check">
-                      <input type="checkbox" aria-label="Select all rows" />
-                    </th>
                     <th>S/N</th>
                     <th>Meter Manufacturer</th>
                     <th>Meter Category</th>
@@ -277,9 +272,6 @@ function MeterIntegrationPage() {
                 <tbody>
                   {meters.map((meter, index) => (
                     <tr key={meter.id}>
-                      <td className="col-check">
-                        <input type="checkbox" aria-label={`Select meter ${index + 1}`} />
-                      </td>
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *
@@ -948,77 +940,6 @@ function RowActions({
   )
 }
 
-function PlusIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  )
-}
-
-function SortIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" />
-    </svg>
-  )
-}
-
-function KebabIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  )
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}
-
-function ClipboardIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="6" y="4" width="12" height="17" rx="2" />
-      <path d="M9 4.5V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5v1" />
-    </svg>
-  )
-}
-
-function PencilIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-      <path d="m15 5 4 4" />
-    </svg>
-  )
-}
-
-function PlusCircleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  )
-}
-
 function BadgeCheckIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1028,12 +949,3 @@ function BadgeCheckIcon() {
   )
 }
 
-function TrashIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-      <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  )
-}

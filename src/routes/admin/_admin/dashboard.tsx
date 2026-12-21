@@ -9,6 +9,7 @@ import {
 } from '../../../features/admin-dashboard/adminDashboardQueries'
 import { formatDateTime, formatNumber, formatText, toList } from '../../../lib/format'
 import { queryClient } from '../../../lib/queryClient'
+import { ApiIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/dashboard')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -174,15 +175,6 @@ function DashboardSummary({
               <div className="gauge gauge-performace-api">
                 <DonutChart segments={apiSegments} />
               </div>
-
-              {/*<div className="dashboard-api-legend" aria-label="API usage legend">
-                {apiSegments.map((segment) => (
-                  <span className="legend-item" key={segment.apiId}>
-                    <i className="legend-dot" style={{ background: segment.color }} />
-                    {segment.name}: {formatNumber(segment.calls)} ({segment.percentage}%)
-                  </span>
-                ))}
-              </div>*/}
             </>
           ) : (
             <EmptyState message="No API usage is available for this period." />
@@ -297,22 +289,6 @@ function chartScale(values: number[]) {
 const API_COLORS = ['#123524', '#9fb3a4', '#d64545', '#0b2e1f', '#26b8ce', '#2f9e44']
 const SEGMENT_GAP = 0.75
 
-// function donutGradient(
-//   segments: Array<{ percentage: number; color: string }>,
-// ) {
-//   let start = 0
-//   const stops: string[] = []
-//   for (const segment of segments) {
-//     const value = Math.max(0, segment.percentage)
-//     const end = start + value
-//     const gap = Math.min(SEGMENT_GAP, value / 4)
-//     stops.push(`${segment.color} ${start}% ${Math.max(start, end - gap)}%`)
-//     stops.push(`#ffffff ${Math.max(start, end - gap)}% ${end}%`)
-//     start = end
-//   }
-//   return stops.length ? `conic-gradient(${stops.join(', ')})` : '#edf0ee'
-// }
-//
 function DonutChart({
   segments,
 }: {
@@ -401,7 +377,6 @@ function DonutChart({
     </div>
   )
 }
-
 
 type HealthPoint = AdminDashboardSummary['serviceHealth']['points'][number]
 
@@ -513,11 +488,3 @@ function Line({ points, color }: { points: Array<{ x: number; y: number }>; colo
   )
 }
 
-function ApiIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="10" rx="2" />
-      <path d="M7 12h.01M12 12h.01M17 12h.01" />
-    </svg>
-  )
-}

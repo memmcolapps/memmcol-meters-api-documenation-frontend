@@ -22,6 +22,7 @@ import {
   tokenGenerationRequestsQueryOptions,
 } from "../../../../features/admin-meters/adminTokenQueries";
 import { queryClient } from "../../../../lib/queryClient";
+import { KebabIcon, PlusCircleIcon } from "../../../../app/icons";
 
 export const Route = createFileRoute("/admin/_admin/generate-token/")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -43,9 +44,7 @@ function MtgPage() {
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
   const [tokenType, setTokenType] = useState<TokenType | "">("");
-  const [newestFirst, setNewestFirst] = useState(true);
   const [page, setPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [selectedLog, setSelectedLog] = useState<TokenGenerationRequest | null>(
     null,
@@ -69,8 +68,8 @@ function MtgPage() {
   const pageSize = pagination?.limit ?? PAGE_SIZE;
   const totalPages = Math.max(1, pagination?.totalPages ?? 1);
   const logs = useMemo(
-    () => sortByCreatedAt(logsQuery.data?.items ?? [], newestFirst),
-    [logsQuery.data, newestFirst],
+    () => sortNewestFirst(logsQuery.data?.items ?? []),
+    [logsQuery.data],
   );
   const isEmpty = !logsQuery.isPending && logs.length === 0;
 
@@ -124,24 +123,6 @@ function MtgPage() {
     });
   };
 
-  const allPageSelected =
-    logs.length > 0 && logs.every((log) => selectedIds.includes(log.id));
-
-  const toggleAllOnPage = () => {
-    const pageIds = logs.map((log) => log.id);
-    setSelectedIds((prev) =>
-      allPageSelected
-        ? prev.filter((id) => !pageIds.includes(id))
-        : [...new Set([...prev, ...pageIds])],
-    );
-  };
-
-  const toggleRow = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
   return (
     <div className="dash">
       <header className="dash-toolbar dash-head-row">
@@ -191,14 +172,6 @@ function MtgPage() {
               setPage(1);
             }}
           />
-          <button
-            type="button"
-            className="filter-btn"
-            aria-label={newestFirst ? "Sort oldest first" : "Sort newest first"}
-            onClick={() => setNewestFirst((prev) => !prev)}
-          >
-            Sort <SortIcon />
-          </button>
         </div>
       </div>
 
@@ -217,14 +190,6 @@ function MtgPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th className="col-check">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all rows"
-                        checked={allPageSelected}
-                        onChange={toggleAllOnPage}
-                      />
-                    </th>
                     <th>S/N</th>
                     <th>Timestamp</th>
                     <th>Organization</th>
@@ -242,9 +207,7 @@ function MtgPage() {
                       serial={String(
                         (currentPage - 1) * pageSize + index + 1,
                       ).padStart(2, "0")}
-                      isSelected={selectedIds.includes(log.id)}
                       isMenuOpen={openMenuId === log.id}
-                      onToggleSelect={() => toggleRow(log.id)}
                       onToggleMenu={() =>
                         setOpenMenuId((prev) =>
                           prev === log.id ? null : log.id,
@@ -295,32 +258,20 @@ function MtgPage() {
 function TokenLogRow({
   log,
   serial,
-  isSelected,
   isMenuOpen,
-  onToggleSelect,
   onToggleMenu,
   onCloseMenu,
   onViewDetails,
 }: {
   log: TokenGenerationRequest;
   serial: string;
-  isSelected: boolean;
   isMenuOpen: boolean;
-  onToggleSelect: () => void;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
   onViewDetails: () => void;
 }) {
   return (
     <tr>
-      <td className="col-check">
-        <input
-          type="checkbox"
-          aria-label={`Select row ${serial}`}
-          checked={isSelected}
-          onChange={onToggleSelect}
-        />
-      </td>
       <td>{serial}</td>
       <td>{formatTokenTimestamp(log.createdAt)}</td>
       <td>{log.organisationName || "—"}</td>
@@ -612,7 +563,6 @@ function getTokenDetailRows(log: TokenGenerationRequest): DetailRow[] {
   ];
 }
 
-
 function chunkPairs<T>(items: T[]): T[][] {
   const pairs: T[][] = [];
   for (let index = 0; index < items.length; index += 2) {
@@ -621,12 +571,11 @@ function chunkPairs<T>(items: T[]): T[][] {
   return pairs;
 }
 
-function sortByCreatedAt(logs: TokenGenerationRequest[], newestFirst: boolean) {
-  return [...logs].sort((a, b) => {
-    const diff =
-      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    return newestFirst ? -diff : diff;
-  });
+// The request sends no sort, so keep each page newest first.
+function sortNewestFirst(logs: TokenGenerationRequest[]) {
+  return [...logs].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
 }
 
 function buildPageNumbers(
@@ -667,25 +616,6 @@ function formatDetailValue(value: string | number | boolean | null) {
   return String(value);
 }
 
-function PlusCircleIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  );
-}
-
 function SearchIcon() {
   return (
     <svg
@@ -719,41 +649,6 @@ function ChevronRightIcon() {
       aria-hidden="true"
     >
       <path d="m9 6 6 6-6 6" />
-    </svg>
-  );
-}
-
-function SortIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M8 5v14M8 5l-3 3M8 5l3 3" />
-      <path d="M16 19V5M16 19l-3-3M16 19l3-3" />
-    </svg>
-  );
-}
-
-function KebabIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
     </svg>
   );
 }

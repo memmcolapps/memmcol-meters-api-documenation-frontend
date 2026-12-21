@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
+import { toDateParam } from '../../lib/dates'
 
 export type UsageByService = {
   apiId: string
@@ -76,11 +77,4 @@ export function toMonthRange(date: Date) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1)
   const last = new Date(date.getFullYear(), date.getMonth() + 1, 0)
   return { from: toDateParam(first), to: toDateParam(last) }
-}
-
-function toDateParam(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }

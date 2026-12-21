@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
+import { rememberedIdentity } from '../../lib/rememberedIdentity'
 
 export type CurrentProfile = {
   id: string
@@ -43,6 +44,10 @@ export function currentProfileQueryOptions() {
     queryKey: profileKeys.current(),
     queryFn: getCurrentProfile,
     retry: false,
+    // Seeded from this device so a fresh load doesn't wait on the check;
+    // marked stale so the check still runs right away in the background.
+    initialData: () => rememberedIdentity<CurrentProfile>('customer'),
+    initialDataUpdatedAt: 0,
   })
 }
 

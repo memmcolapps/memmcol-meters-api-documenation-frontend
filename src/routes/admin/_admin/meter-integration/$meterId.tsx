@@ -2,7 +2,6 @@ import {
   useEffect,
   useRef,
   useState,
-  // type KeyboardEvent,
 } from "react";
 import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
 import { createFileRoute } from "@tanstack/react-router";
@@ -28,19 +27,18 @@ import {
   useCreateObisCode,
   useMeterIntegration,
   useObisCodes,
-  // useRealTimeActions,
   useUpdateMeterIntegration,
   useUpdateObisCode,
   useUploadObisCodes,
   type CreateObisCodeInput,
   type MeterIntegration,
-  // type MeterAction,
   type ObisCode,
   type ObisCodeStatus,
   type ObisUpload,
   type ObisUploadMode,
   type UploadObisCodesInput,
 } from "../../../../features/admin-meters/adminMeterQueries";
+import { CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from "../../../../app/icons";
 
 export const Route = createFileRoute(
   "/admin/_admin/meter-integration/$meterId",
@@ -49,7 +47,6 @@ export const Route = createFileRoute(
 });
 
 type ObisFormValues = Required<CreateObisCodeInput>;
-// type ObisFormField = keyof ObisFormValues;
 type ObisFormField = keyof ObisFormValues | "profileItemObisCodes";
 type ObisUploadField = keyof UploadObisCodesInput;
 type ObisStatusField = "status" | "reason";
@@ -310,9 +307,6 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
   >({});
   const [uploadResult, setUploadResult] = useState<ObisUpload | null>(null);
 
-  // const { meterId } = Route.useParams();
-  // const availableActions = useRealTimeActions(meterId).data;
-
   const deferredSearch = useDebouncedSearch(search);
   const codesQuery = useObisCodes(meterIntegrationId, {
     search: deferredSearch || undefined,
@@ -353,9 +347,6 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
         action: values.action,
         code: values.code,
         obisType: "PROFILE",
-        // ...(values.profileItems.length
-        //   ? { profileItems: values.profileItems }
-        //   : {}),
         ...(values.description ? { description: values.description } : {}),
         ...(values.scaler ? { scaler: values.scaler } : {}),
         ...(values.unit ? { unit: values.unit } : {}),
@@ -437,9 +428,6 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
         action: values.action,
         code: values.code,
         obisType: values.obisType,
-        // ...(editing.mode === 'profile'
-        //   ? { profileItems: values.profileItems }
-        //   : {}),
         ...(values.description ? { description: values.description } : {}),
         ...(values.scaler ? { scaler: values.scaler } : {}),
         ...(values.unit ? { unit: values.unit } : {}),
@@ -638,9 +626,6 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th className="col-check">
-                      <input type="checkbox" aria-label="Select all rows" />
-                    </th>
                     <th>S/N</th>
                     <th>OBIS Action</th>
                     <th>OBIS Code</th>
@@ -656,12 +641,6 @@ function ObisPanel({ meterIntegrationId }: { meterIntegrationId: string }) {
                 <tbody>
                   {codes.map((code, index) => (
                     <tr key={code.id}>
-                      <td className="col-check">
-                        <input
-                          type="checkbox"
-                          aria-label={`Select OBIS code ${index + 1}`}
-                        />
-                      </td>
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *
@@ -1797,71 +1776,6 @@ export const PROFILE_OBIS_ACTIONS = [
   "Recharge Token Event logs",
 ] as const;
 
-// interface TagInputProps {
-//   tags: string[]
-//   onChange: (tags: string[]) => void
-//   disabled?: boolean
-//   placeholder?: string
-//   hasError?: boolean
-// }
-
-// const TagInput: React.FC<TagInputProps> = ({
-//   tags,
-//   onChange,
-//   disabled,
-//   placeholder = 'Type here...',
-//   hasError,
-// }) => {
-//   const [inputValue, setInputValue] = useState('')
-
-//   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-//     if (e.key === 'Enter' || e.key === ',') {
-//       e.preventDefault()
-//       const trimmed = inputValue.trim()
-//       if (trimmed && !tags.includes(trimmed)) {
-//         onChange([...tags, trimmed])
-//         setInputValue('')
-//       }
-//     } else if (e.key === 'Backspace' && !inputValue && tags.length > 0) {
-//       onChange(tags.slice(0, -1))
-//     }
-//   }
-
-//   const removeTag = (indexToRemove: number) => {
-//     onChange(tags.filter((_, idx) => idx !== indexToRemove))
-//   }
-
-//   return (
-//     <div className={`tag-input-container ${hasError ? 'has-error' : ''}`}>
-//       <input
-//         type="text"
-//         className="tag-input-field"
-//         placeholder={placeholder}
-//         value={inputValue}
-//         disabled={disabled}
-//         onChange={(e) => setInputValue(e.target.value)}
-//         onKeyDown={handleKeyDown}
-//       />
-//       <div className="tag-list">
-//         {tags.map((tag, idx) => (
-//           <span key={`${tag}-${idx}`} className="tag-chip">
-//             <span className="tag-text">{tag}</span>
-//             <button
-//               type="button"
-//               className="tag-remove-btn"
-//               onClick={() => removeTag(idx)}
-//               disabled={disabled}
-//               aria-label={`Remove ${tag}`}
-//             >
-//               &times;
-//             </button>
-//           </span>
-//         ))}
-//       </div>
-//     </div>
-//   )
-// }
-
 export function ObisFormModal({
   title,
   submitLabel,
@@ -1900,22 +1814,6 @@ export function ObisFormModal({
   const [unit, setUnit] = useState(initial?.unit ?? "");
   const [multiplyBy, setMultiplyBy] = useState(initial?.multiplyBy ?? "");
   const [actionType, setActionType] = useState(initial?.actionType ?? "");
-
-  // const [integratedActions, setIntegratedActions] = useState<string[]>(() => {
-  //   if (Array.isArray(initial?.integratedActions)) {
-  //     return initial.integratedActions
-  //   }
-  //   if (
-  //     typeof initial?.integratedActions === 'string' &&
-  //     initial.integratedActions.trim()
-  //   ) {
-  //     return initial.integratedActions
-  //       .split(',')
-  //       .map((v) => v.trim())
-  //       .filter(Boolean)
-  //   }
-  //   return []
-  // })
 
   const modalRef = useRef<HTMLDivElement>(null);
   useDismiss(modalRef, onClose);
@@ -2127,7 +2025,6 @@ export function ObisFormModal({
                   action: action.trim(),
                   code: code.trim(),
                   description: description.trim(),
-                  // profileItems: showIntegratedActions ? integratedActions : [],
                   scaler: scaler.trim(),
                   unit: unit.trim(),
                   multiplyBy: multiplyBy.trim(),
@@ -2161,25 +2058,6 @@ function GaugeIcon() {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 12 16 8" />
       <circle cx="12" cy="12" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
     </svg>
   );
 }
@@ -2243,41 +2121,6 @@ function UploadIcon() {
   );
 }
 
-function SearchIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  );
-}
-
-function KebabIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  );
-}
-
 function EyeIcon() {
   return (
     <svg
@@ -2312,25 +2155,6 @@ function DeprecatedIcon() {
     >
       <circle cx="12" cy="12" r="9" />
       <path d="m8.5 8.5 7 7" />
-    </svg>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-      <path d="m15 5 4 4" />
     </svg>
   );
 }
@@ -2390,60 +2214,6 @@ function ActiveIcon() {
     </svg>
   );
 }
-
-function CloseIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
-}
-
-// function CheckIcon() {
-//   return (
-//     <svg
-//       width="14"
-//       height="14"
-//       viewBox="0 0 24 24"
-//       fill="none"
-//       stroke="currentColor"
-//       strokeWidth="2.4"
-//       strokeLinecap="round"
-//       strokeLinejoin="round"
-//       aria-hidden="true"
-//     >
-//       <path d="m5 13 4 4L19 7" />
-//     </svg>
-//   );
-// }
-
-// function ChevronDownIcon() {
-//   return (
-//     <svg
-//       width="16"
-//       height="16"
-//       viewBox="0 0 24 24"
-//       fill="none"
-//       stroke="currentColor"
-//       strokeWidth="2"
-//       strokeLinecap="round"
-//       strokeLinejoin="round"
-//       aria-hidden="true"
-//     >
-//       <path d="m6 9 6 6 6-6" />
-//     </svg>
-//   );
-// }
 
 function ChevronRightIcon() {
   return (

@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../app/AsyncState'
-import { DatePicker } from '../../app/DatePicker'
+import { DateRangePicker } from '../../app/DateRangePicker'
 import { useToast } from '../../app/toastContext'
 import { useExportRequestLogs } from '../../features/request-logs/requestLogQueries'
 import { useUsageSummary, usageSummaryQueryOptions } from '../../features/usage-summary/usageSummaryQueries'
 import { getApiErrorMessage } from '../../lib/api/client'
 import { formatDateTime, formatNumber, formatText, toList } from '../../lib/format'
 import { queryClient } from '../../lib/queryClient'
+import { toDateParam } from '../../lib/dates'
+import { ApiIcon, DownloadIcon } from '../../app/icons'
 
 export const Route = createFileRoute('/_app/logs')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -16,13 +18,6 @@ export const Route = createFileRoute('/_app/logs')({
   },
   component: LogsPage,
 })
-
-function formatDateParam(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 const RECENT_LOGS_PAGE_SIZE = 20
 
@@ -35,8 +30,8 @@ function LogsPage() {
   const { showToast } = useToast()
 
   const summaryQuery = useUsageSummary({
-    from: from ? formatDateParam(from) : undefined,
-    to: to ? formatDateParam(to) : undefined,
+    from: from ? toDateParam(from) : undefined,
+    to: to ? toDateParam(to) : undefined,
     page,
     limit: RECENT_LOGS_PAGE_SIZE,
   })
@@ -60,13 +55,13 @@ function LogsPage() {
   const handleExport = async () => {
     try {
       const { blob, filename } = await exportLogs.mutateAsync({
-        from: from ? formatDateParam(from) : undefined,
-        to: to ? formatDateParam(to) : undefined,
+        from: from ? toDateParam(from) : undefined,
+        to: to ? toDateParam(to) : undefined,
       })
       const downloadUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = downloadUrl
-      link.download = filename || `request-logs-${formatDateParam(today)}.csv`
+      link.download = filename || `request-logs-${toDateParam(today)}.csv`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -97,25 +92,12 @@ function LogsPage() {
 
       <div className="dash-toolbar">
         <div className="dash-filters">
-          <DatePicker
-            placeholder="From date"
-            onChange={(date) => {
-              setFrom(date)
-              setPage(1)
-            }}
-            onClear={() => {
-              setFrom(null)
-              setPage(1)
-            }}
-          />
-          <DatePicker
-            placeholder="To date"
-            onChange={(date) => {
-              setTo(date)
-              setPage(1)
-            }}
-            onClear={() => {
-              setTo(null)
+          <DateRangePicker
+            placeholder="Date range"
+            value={{ from, to }}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
               setPage(1)
             }}
           />
@@ -266,20 +248,3 @@ function LogsPage() {
   )
 }
 
-function ApiIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="10" rx="2" />
-      <path d="M7 12h.01M12 12h.01M17 12h.01" />
-    </svg>
-  )
-}
-
-function DownloadIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
-      <path d="M5 21h14" />
-    </svg>
-  )
-}

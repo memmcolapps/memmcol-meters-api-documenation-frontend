@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { AsyncState } from '../../../app/AsyncState'
-import { DatePicker } from '../../../app/DatePicker'
+import { DateRangePicker } from '../../../app/DateRangePicker'
 import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { useDismiss } from '../../../app/useDismiss'
 import { useToast } from '../../../app/toastContext'
@@ -22,6 +22,9 @@ import {
   toList,
 } from '../../../lib/format'
 import { queryClient } from '../../../lib/queryClient'
+import { SortOrderSelect } from '../../../app/SortOrderSelect'
+import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from '../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/incident-report')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -32,18 +35,6 @@ export const Route = createFileRoute('/admin/_admin/incident-report')({
 })
 
 const PAGE_SIZE = 20
-
-function startOfDay(date: Date) {
-  const value = new Date(date)
-  value.setHours(0, 0, 0, 0)
-  return value.toISOString()
-}
-
-function endOfDay(date: Date) {
-  const value = new Date(date)
-  value.setHours(23, 59, 59, 999)
-  return value.toISOString()
-}
 
 function IncidentReportPage() {
   const [search, setSearch] = useState('')
@@ -64,8 +55,8 @@ function IncidentReportPage() {
     organisationId: debouncedOrganisationId || undefined,
     status: status || undefined,
     severity: severity || undefined,
-    from: from ? startOfDay(from) : undefined,
-    to: to ? endOfDay(to) : undefined,
+    from: from ? startOfDayIso(from) : undefined,
+    to: to ? endOfDayIso(to) : undefined,
     page,
     limit: PAGE_SIZE,
     sortOrder,
@@ -184,40 +175,23 @@ function IncidentReportPage() {
             <option value="HIGH">High</option>
             <option value="CRITICAL">Critical</option>
           </select>
-          <DatePicker
-            placeholder="From date"
-            onChange={(date) => {
-              setFrom(date)
-              setPage(1)
-            }}
-            onClear={() => {
-              setFrom(null)
-              setPage(1)
-            }}
-          />
-          <DatePicker
-            placeholder="To date"
-            onChange={(date) => {
-              setTo(date)
-              setPage(1)
-            }}
-            onClear={() => {
-              setTo(null)
+          <DateRangePicker
+            placeholder="Date range"
+            value={{ from, to }}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
               setPage(1)
             }}
           />
-          <select
-            className="filter-btn"
-            aria-label="Sort incidents"
+          <SortOrderSelect
+            label="Sort incidents"
             value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as AdminIncidentSortOrder)
+            onChange={(order) => {
+              setSortOrder(order)
               setPage(1)
             }}
-          >
-            <option value="desc">Newest first</option>
-            <option value="asc">Oldest first</option>
-          </select>
+          />
         </div>
       </div>
 
@@ -439,15 +413,6 @@ function severityBadgeClass(severity: unknown) {
   return ''
 }
 
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-  )
-}
-
 function ClockIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px' }}>
@@ -457,26 +422,3 @@ function ClockIcon() {
   )
 }
 
-function ChevronLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  )
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  )
-}
-
-function CloseIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  )
-}

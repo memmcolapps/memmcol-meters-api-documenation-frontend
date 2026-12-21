@@ -16,6 +16,9 @@ import {
   adminBillingPurchasesQueryOptions,
 } from '../../../../../features/billing/billingPurchaseQueries'
 import { queryClient } from '../../../../../lib/queryClient'
+import { DateRangePicker } from '../../../../../app/DateRangePicker'
+import { fromDateParam, toDateParam } from '../../../../../lib/dates'
+import { PlusIcon } from '../../../../../app/icons'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/purchases')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -146,32 +149,18 @@ function BillingPurchasesPage() {
             <option value="PENDING">Pending</option>
             <option value="PAID">Paid</option>
           </select>
-          <label className="purchase-date-filter">
-            <span>From</span>
-            <input
-              type="date"
-              className="filter-btn"
-              value={from}
-              max={to || undefined}
-              onChange={(event) => {
-                setFrom(event.target.value)
-                setPage(1)
-              }}
-            />
-          </label>
-          <label className="purchase-date-filter">
-            <span>To</span>
-            <input
-              type="date"
-              className="filter-btn"
-              value={to}
-              min={from || undefined}
-              onChange={(event) => {
-                setTo(event.target.value)
-                setPage(1)
-              }}
-            />
-          </label>
+          <DateRangePicker
+            placeholder="Date range"
+            value={{
+              from: from ? fromDateParam(from) : null,
+              to: to ? fromDateParam(to) : null,
+            }}
+            onChange={(range) => {
+              setFrom(range.from ? toDateParam(range.from) : '')
+              setTo(range.to ? toDateParam(range.to) : '')
+              setPage(1)
+            }}
+          />
           {hasFilters ? (
             <button type="button" className="btn-neutral" onClick={resetFilters}>
               Clear filters
@@ -316,11 +305,3 @@ function formatDateTime(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
-function PlusIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  )
-}
