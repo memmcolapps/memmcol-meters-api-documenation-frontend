@@ -29,6 +29,7 @@ import {
   type AdminOrganisationSortOrder,
   type AdminOrganisationStatus,
   adminOrganisationsQueryOptions,
+  adminOrganisationMetersQueryOptions,
 } from '../../../features/admin-organisations/adminOrganisationQueries'
 import {
   getDeductOrganisationCreditsError,
@@ -38,6 +39,7 @@ import { queryClient } from '../../../lib/queryClient'
 import { SortOrderSelect } from '../../../app/SortOrderSelect'
 import { defaultSortOrder, sortKindFor } from '../../../lib/sort'
 import { CloseIcon, KebabIcon } from '../../../app/icons'
+import { clickableRow } from '../../../app/clickableRow'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -282,7 +284,20 @@ function OrganizationManagementPage() {
                 </thead>
                 <tbody>
                   {organisations.map((organisation, index) => (
-                    <tr key={organisation.id}>
+                    <tr
+                      key={organisation.id}
+                      {...clickableRow({
+                        onOpen: () => {
+                          setOpenMenu(null)
+                          setViewingOrganisation(organisation)
+                        },
+                        // Its meter list is the slow part of the view; start it now.
+                        onIntent: () =>
+                          void queryClient.prefetchQuery(
+                            adminOrganisationMetersQueryOptions(organisation.id),
+                          ),
+                      })}
+                    >
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *
@@ -1364,7 +1379,15 @@ function OrganisationView({
                 </thead>
                 <tbody>
                   {pageMeters.map((meter, index) => (
-                    <tr key={meter.id}>
+                    <tr
+                      key={meter.id}
+                      {...clickableRow({
+                        onOpen: () => {
+                          setOpenMenu(null)
+                          setDetailMeter(meter)
+                        },
+                      })}
+                    >
                       <td>
                         {String(
                           (page - 1) * ORG_METER_PAGE_SIZE + index + 1,

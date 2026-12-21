@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useDebouncedSearch } from '../../../../app/useDebouncedValue'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useDismiss } from '../../../../app/useDismiss'
 import { useAnchoredMenu } from '../../../../app/useAnchoredMenu'
 import { AsyncState } from '../../../../app/AsyncState'
@@ -32,6 +32,7 @@ import {
 } from '../../../../features/admin-meters/adminMeterQueries'
 import { queryClient } from '../../../../lib/queryClient'
 import { ChevronRightIcon, ClipboardIcon, KebabIcon, PencilIcon, PlusCircleIcon, PlusIcon, SearchIcon, TrashIcon } from '../../../../app/icons'
+import { clickableRow } from '../../../../app/clickableRow'
 
 export const Route = createFileRoute('/admin/_admin/meter-integration/')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -47,6 +48,7 @@ type SecurityField = LlsSecurityField | HlsSecurityField
 
 function MeterIntegrationPage() {
   const navigate = useNavigate()
+  const router = useRouter()
   const createMeter = useCreateMeterIntegration()
   const changeMeterStatus = useChangeMeterIntegrationStatus()
   const { showToast } = useToast()
@@ -148,6 +150,12 @@ function MeterIntegrationPage() {
 
   const goToMeter = (id: string) => {
     navigate({ to: '/admin/meter-integration/$meterId', params: { meterId: id } })
+  }
+  const preloadMeter = (id: string) => {
+    void router.preloadRoute({
+      to: '/admin/meter-integration/$meterId',
+      params: { meterId: id },
+    })
   }
 
   const changeIntegrationStatus = async (
@@ -271,7 +279,14 @@ function MeterIntegrationPage() {
                 </thead>
                 <tbody>
                   {meters.map((meter, index) => (
-                    <tr key={meter.id}>
+                    <tr
+                      key={meter.id}
+                      {...clickableRow({
+                        onOpen: () => goToMeter(meter.id),
+                        href: `/admin/meter-integration/${encodeURIComponent(meter.id)}`,
+                        onIntent: () => preloadMeter(meter.id),
+                      })}
+                    >
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *

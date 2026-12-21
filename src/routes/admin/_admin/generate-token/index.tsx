@@ -23,6 +23,7 @@ import {
 } from "../../../../features/admin-meters/adminTokenQueries";
 import { queryClient } from "../../../../lib/queryClient";
 import { KebabIcon, PlusCircleIcon } from "../../../../app/icons";
+import { clickableRow } from "../../../../app/clickableRow";
 
 export const Route = createFileRoute("/admin/_admin/generate-token/")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -271,7 +272,7 @@ function TokenLogRow({
   onViewDetails: () => void;
 }) {
   return (
-    <tr>
+    <tr {...clickableRow({ onOpen: onViewDetails })}>
       <td>{serial}</td>
       <td>{formatTokenTimestamp(log.createdAt)}</td>
       <td>{log.organisationName || "—"}</td>

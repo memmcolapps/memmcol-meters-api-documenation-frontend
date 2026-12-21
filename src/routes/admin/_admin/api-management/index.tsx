@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useDismiss } from "../../../../app/useDismiss";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
 import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
@@ -26,6 +26,7 @@ import { queryClient } from "../../../../lib/queryClient";
 import { SortOrderSelect } from "../../../../app/SortOrderSelect";
 import { defaultSortOrder, sortKindFor } from "../../../../lib/sort";
 import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "../../../../app/icons";
+import { clickableRow } from "../../../../app/clickableRow";
 
 type ApiFormValues = {
   name: string;
@@ -59,6 +60,7 @@ export const Route = createFileRoute("/admin/_admin/api-management/")({
 
 function ApiManagementPage() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -107,6 +109,12 @@ function ApiManagementPage() {
 
   const goToApi = (id: string) => {
     navigate({ to: "/admin/api-management/$apiId", params: { apiId: id } });
+  };
+  const preloadApi = (id: string) => {
+    void router.preloadRoute({
+      to: "/admin/api-management/$apiId",
+      params: { apiId: id },
+    });
   };
 
   const updatePublication = async (api: AdminApi) => {
@@ -388,7 +396,14 @@ function ApiManagementPage() {
               </tr>
             ) : (
               items.map((api, index) => (
-                <tr key={api.id}>
+                <tr
+                  key={api.id}
+                  {...clickableRow({
+                    onOpen: () => goToApi(api.id),
+                    href: `/admin/api-management/${encodeURIComponent(api.id)}`,
+                    onIntent: () => preloadApi(api.id),
+                  })}
+                >
                   <td>{String(index + 1).padStart(2, "0")}</td>
                   <td>{api.name}</td>
                   <td className="cell-truncate">{api.route}</td>

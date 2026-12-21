@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useDebouncedSearch } from '../../../../../app/useDebouncedValue'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useDismiss } from '../../../../../app/useDismiss'
 import { useAnchoredMenu } from '../../../../../app/useAnchoredMenu'
 import { PlanFormModal } from '../../../../../app/PlanFormModal'
@@ -27,6 +27,7 @@ import {
 } from '../../../../../features/billing/billingPlanQueries'
 import { queryClient } from '../../../../../lib/queryClient'
 import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from '../../../../../app/icons'
+import { clickableRow } from '../../../../../app/clickableRow'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -55,6 +56,7 @@ function toDisplayPlan(plan: BillingPlan): Plan {
 
 function SubscriptionManagementPage() {
   const navigate = useNavigate()
+  const router = useRouter()
   const createPlan = useCreateBillingPlan()
   const updatePlan = useUpdateBillingPlan()
   const changePlanStatus = useChangeBillingPlanStatus()
@@ -198,6 +200,12 @@ function SubscriptionManagementPage() {
       params: { planId: id },
     })
   }
+  const preloadPlan = (id: string) => {
+    void router.preloadRoute({
+      to: '/admin/settings/plans/$planId',
+      params: { planId: id },
+    })
+  }
 
   const isEmpty = !plansQuery.isPending && plans.length === 0
 
@@ -296,7 +304,14 @@ function SubscriptionManagementPage() {
                 </thead>
                 <tbody>
                   {plans.map((plan, index) => (
-                    <tr key={plan.id}>
+                    <tr
+                      key={plan.id}
+                      {...clickableRow({
+                        onOpen: () => goToPlan(plan.id),
+                        href: `/admin/settings/plans/${encodeURIComponent(plan.id)}`,
+                        onIntent: () => preloadPlan(plan.id),
+                      })}
+                    >
                       <td>
                         {String(
                           ((pagination?.page ?? page) - 1) *
