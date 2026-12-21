@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
 export type UsageByService = {
@@ -67,10 +67,16 @@ function getUsageSummary(params: UsageSummaryParams) {
   )
 }
 
-export function useUsageSummary(params: UsageSummaryParams) {
-  return useQuery({
+export function usageSummaryQueryOptions(params: UsageSummaryParams) {
+  return queryOptions({
     queryKey: usageSummaryKeys.get(params),
     queryFn: () => getUsageSummary(params),
+  })
+}
+
+export function useUsageSummary(params: UsageSummaryParams) {
+  return useQuery({
+    ...usageSummaryQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

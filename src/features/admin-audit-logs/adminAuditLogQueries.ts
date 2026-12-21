@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
 export type AdminAuditLogSortOrder = 'asc' | 'desc'
@@ -75,10 +75,16 @@ function listAdminAuditLogs(params: AdminAuditLogListParams) {
   )
 }
 
-export function useAdminAuditLogs(params: AdminAuditLogListParams) {
-  return useQuery({
+export function adminAuditLogsQueryOptions(params: AdminAuditLogListParams) {
+  return queryOptions({
     queryKey: adminAuditLogKeys.list(params),
     queryFn: () => listAdminAuditLogs(params),
+  })
+}
+
+export function useAdminAuditLogs(params: AdminAuditLogListParams) {
+  return useQuery({
+    ...adminAuditLogsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

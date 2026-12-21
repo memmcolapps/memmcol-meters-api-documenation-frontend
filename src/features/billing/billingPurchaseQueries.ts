@@ -1,9 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
 import { billingOverviewKeys } from './billingOverviewQueries'
 
@@ -191,12 +186,16 @@ export function useBillingPurchase(purchaseId: string | undefined) {
   })
 }
 
-export function useAdminBillingPurchases(
-  params: AdminBillingPurchaseListParams,
-) {
-  return useQuery({
+export function adminBillingPurchasesQueryOptions(params: AdminBillingPurchaseListParams) {
+  return queryOptions({
     queryKey: billingPurchaseKeys.adminList(params),
     queryFn: () => listAdminBillingPurchases(params),
+  })
+}
+
+export function useAdminBillingPurchases(params: AdminBillingPurchaseListParams) {
+  return useQuery({
+    ...adminBillingPurchasesQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

@@ -4769,6 +4769,37 @@ h1 {
   color: #b42318;
 }
 
+/* Loading placeholder: table-height rows that shimmer until data arrives. */
+.async-skeleton {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 0;
+}
+
+.skeleton-row {
+  display: block;
+  height: 2.75rem;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f1f2f1 25%, #e7e9e7 37%, #f1f2f1 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.3s ease infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row {
+    animation: none;
+  }
+}
+
 /* Development-only error detail inside the route error boundary. */
 .route-error-detail {
   max-width: 48rem;

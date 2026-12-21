@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
 export type AdminDashboardRecentLog = {
@@ -64,11 +64,15 @@ function getAdminDashboardSummary(params: AdminDashboardSummaryParams) {
   )
 }
 
-export function useAdminDashboardSummary(
-  params: AdminDashboardSummaryParams,
-) {
-  return useQuery({
+export function adminDashboardSummaryQueryOptions(params: AdminDashboardSummaryParams) {
+  return queryOptions({
     queryKey: adminDashboardKeys.summary(params),
     queryFn: async () => (await getAdminDashboardSummary(params)).summary,
+  })
+}
+
+export function useAdminDashboardSummary(params: AdminDashboardSummaryParams) {
+  return useQuery({
+    ...adminDashboardSummaryQueryOptions(params),
   })
 }

@@ -5,9 +5,15 @@ import { getApiErrorMessage } from "../../lib/api/client";
 import {
   toMonthRange,
   useDashboardSummary,
+  dashboardSummaryQueryOptions,
 } from "../../features/customer-dashboard/customerDashboardQueries";
+import { queryClient } from "../../lib/queryClient";
 
 export const Route = createFileRoute("/_app/dashboard")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(dashboardSummaryQueryOptions(toMonthRange(new Date())));
+  },
   component: DashboardPage,
 });
 

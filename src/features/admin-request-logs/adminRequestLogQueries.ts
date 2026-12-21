@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
 // Values the backend accepts. It returns no rows for anything else (e.g. 'FAILURE').
@@ -79,10 +79,16 @@ function listAdminRequestLogs(params: AdminRequestLogListParams) {
   )
 }
 
-export function useAdminRequestLogs(params: AdminRequestLogListParams) {
-  return useQuery({
+export function adminRequestLogsQueryOptions(params: AdminRequestLogListParams) {
+  return queryOptions({
     queryKey: adminRequestLogKeys.list(params),
     queryFn: () => listAdminRequestLogs(params),
+  })
+}
+
+export function useAdminRequestLogs(params: AdminRequestLogListParams) {
+  return useQuery({
+    ...adminRequestLogsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

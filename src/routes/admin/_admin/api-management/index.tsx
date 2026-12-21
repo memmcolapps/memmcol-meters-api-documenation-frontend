@@ -21,6 +21,8 @@ import {
   type CreateAdminApiInput,
   type SortOrder,
 } from "../../../../features/admin-apis";
+import { adminApisQueryOptions } from "../../../../features/admin-apis/adminApiQueries";
+import { queryClient } from "../../../../lib/queryClient";
 
 type ApiFormValues = {
   name: string;
@@ -45,6 +47,11 @@ type SortByType = "name" | "cost" | "createdAt" | "updatedAt";
 type SortOrderType = "asc" | "desc";
 
 export const Route = createFileRoute("/admin/_admin/api-management/")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminApisQueryOptions({ page: 1, limit: 20 }));
+    void queryClient.prefetchQuery(adminApisQueryOptions({ status: "ACTIVE", limit: 100 }));
+  },
   component: ApiManagementPage,
 });
 

@@ -13,9 +13,15 @@ import {
   useLogManualBillingPurchase,
   type BillingPurchaseStatus,
   type LogManualBillingPurchaseInput,
+  adminBillingPurchasesQueryOptions,
 } from '../../../../../features/billing/billingPurchaseQueries'
+import { queryClient } from '../../../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/purchases')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminBillingPurchasesQueryOptions({ page: 1, limit: 20 }))
+  },
   component: BillingPurchasesPage,
 })
 

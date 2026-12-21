@@ -4,11 +4,16 @@ import { AsyncState } from '../../app/AsyncState'
 import { DatePicker } from '../../app/DatePicker'
 import { useToast } from '../../app/toastContext'
 import { useExportRequestLogs } from '../../features/request-logs/requestLogQueries'
-import { useUsageSummary } from '../../features/usage-summary/usageSummaryQueries'
+import { useUsageSummary, usageSummaryQueryOptions } from '../../features/usage-summary/usageSummaryQueries'
 import { getApiErrorMessage } from '../../lib/api/client'
 import { formatDateTime, formatNumber, formatText, toList } from '../../lib/format'
+import { queryClient } from '../../lib/queryClient'
 
 export const Route = createFileRoute('/_app/logs')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(usageSummaryQueryOptions({ page: 1, limit: RECENT_LOGS_PAGE_SIZE }))
+  },
   component: LogsPage,
 })
 

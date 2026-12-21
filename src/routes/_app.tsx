@@ -23,7 +23,13 @@ import {
 export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
     try {
-      await appQueryClient.fetchQuery(currentProfileQueryOptions());
+      // Cached identity → show the page at once and re-check in the background.
+      // A 401 from that re-check (or any request) signs the user out via the
+      // session-expired handler, so the guard never makes a click wait.
+      await appQueryClient.ensureQueryData({
+        ...currentProfileQueryOptions(),
+        revalidateIfStale: true,
+      });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         appQueryClient.removeQueries({ queryKey: profileKeys.all });

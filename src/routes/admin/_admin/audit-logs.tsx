@@ -13,9 +13,15 @@ import {
   useAdminAuditLogs,
   type AdminAuditLog,
   type AdminAuditLogSortOrder,
+  adminAuditLogsQueryOptions,
 } from '../../../features/admin-audit-logs/adminAuditLogQueries'
+import { queryClient } from '../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/audit-logs')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminAuditLogsQueryOptions({ page: 1, limit: PAGE_SIZE, sortOrder: 'desc' }))
+  },
   component: AuditLogsPage,
 })
 

@@ -6,15 +6,22 @@ import { useAnchoredMenu } from '../../../app/useAnchoredMenu'
 import { useDebouncedSearch } from '../../../app/useDebouncedValue'
 import { useDismiss } from '../../../app/useDismiss'
 import { formatDateTime, formatText, toList } from '../../../lib/format'
-import { useAdminApis } from '../../../features/admin-apis/adminApiQueries'
+import { useAdminApis, adminApisQueryOptions } from '../../../features/admin-apis/adminApiQueries'
 import {
   useAdminRequestLogs,
   type AdminRequestLog,
   type AdminRequestLogOutcome,
   type AdminRequestLogSortOrder,
+  adminRequestLogsQueryOptions,
 } from '../../../features/admin-request-logs/adminRequestLogQueries'
+import { queryClient } from '../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/request-logs')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminRequestLogsQueryOptions({ sortOrder: 'desc', page: 1, limit: PAGE_SIZE }))
+    void queryClient.prefetchQuery(adminApisQueryOptions({ page: 1, limit: 100 }))
+  },
   component: RequestLogsPage,
 })
 

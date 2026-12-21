@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiRequest } from "../../lib/api/client";
 import { publicApiKeys } from "../public-apis/publicApiQueries";
+import { patchCachedListItem } from "../../lib/optimistic";
 
 export type AdminApiStatus = "ACTIVE" | "DEPRECATED";
 export type AdminApiPublication = "PUBLISHED" | "UNPUBLISHED";
@@ -205,14 +206,18 @@ function deleteAdminApi(id: string) {
   });
 }
 
-export function useAdminApis(query?: AdminApiListQuery) {
-  return useQuery({
+export function adminApisQueryOptions(query?: AdminApiListQuery) {
+  return queryOptions({
     queryKey: adminApiKeys.list(query),
     queryFn: async () => {
       const res = await listAdminApis(query);
       return { items: res.items, pagination: res.pagination };
     },
   });
+}
+
+export function useAdminApis(query?: AdminApiListQuery) {
+  return useQuery(adminApisQueryOptions(query));
 }
 
 export function useAdminApi(id: string) {
@@ -286,15 +291,26 @@ export function useChangeApiStatus() {
 
   return useMutation({
     mutationFn: changeApiStatus,
-    onSuccess: async (api) => {
+    // Show the new status at once; undo it if the server refuses.
+    onMutate: async ({ apiId, status }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        adminApiKeys.lists(),
+        apiId,
+        { status },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    onSuccess: (api) => {
       queryClient.setQueryData<AdminApi>(
         adminApiKeys.detail(api.id),
         (current) => (current ? { ...current, ...api } : current),
       );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: adminApiKeys.lists() }),
-        queryClient.invalidateQueries({ queryKey: publicApiKeys.all }),
-      ]);
+    },
+    // Re-sync in the background; the action is done once the server agrees.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminApiKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: publicApiKeys.all });
     },
   });
 }

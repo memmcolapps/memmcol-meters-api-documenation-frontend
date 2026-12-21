@@ -19,9 +19,15 @@ import {
   type GeneratedToken,
   type TokenGenerationRequest,
   type TokenType,
+  tokenGenerationRequestsQueryOptions,
 } from "../../../../features/admin-meters/adminTokenQueries";
+import { queryClient } from "../../../../lib/queryClient";
 
 export const Route = createFileRoute("/admin/_admin/generate-token/")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(tokenGenerationRequestsQueryOptions({ page: 1, limit: PAGE_SIZE }));
+  },
   component: MtgPage,
 });
 

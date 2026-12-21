@@ -15,6 +15,11 @@ import { setSessionExpiredHandler } from "./lib/api/session";
 const router = createRouter({
   routeTree,
   defaultErrorComponent: RouteError,
+  // Start loading a page's code (and its data, where the route prefetches it)
+  // when the pointer rests on a link, so the click itself feels instant.
+  // React Query decides freshness, so the router never skips a preload.
+  defaultPreload: "intent",
+  defaultPreloadStaleTime: 0,
 });
 
 declare module "@tanstack/react-router" {

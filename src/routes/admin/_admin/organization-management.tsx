@@ -28,13 +28,19 @@ import {
   type AdminOrganisationSortBy,
   type AdminOrganisationSortOrder,
   type AdminOrganisationStatus,
+  adminOrganisationsQueryOptions,
 } from '../../../features/admin-organisations/adminOrganisationQueries'
 import {
   getDeductOrganisationCreditsError,
   useDeductOrganisationCredits,
 } from '../../../features/admin-credit-deductions/adminCreditDeductionQueries'
+import { queryClient } from '../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminOrganisationsQueryOptions({ page: 1, limit: PAGE_SIZE, sortBy: 'createdAt', sortOrder: 'desc' }))
+  },
   component: OrganizationManagementPage,
 })
 

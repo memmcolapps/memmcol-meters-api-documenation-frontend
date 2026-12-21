@@ -1,10 +1,6 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
+import { patchCachedListItem } from '../../lib/optimistic'
 
 export type ResolvedIncident = {
   id: string
@@ -133,16 +129,33 @@ export function useResolveIncident() {
 
   return useMutation({
     mutationFn: resolveIncident,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: adminIncidentKeys.all })
+    // Mark it resolved at once; undo it if the server refuses.
+    onMutate: async ({ incidentId }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        adminIncidentKeys.lists(),
+        incidentId,
+        { status: 'RESOLVED' },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    // Re-sync in the background; the action is done once the server agrees.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminIncidentKeys.all })
     },
+  })
+}
+
+export function adminIncidentsQueryOptions(params: AdminIncidentListParams) {
+  return queryOptions({
+    queryKey: adminIncidentKeys.list(params),
+    queryFn: () => listAdminIncidents(params),
   })
 }
 
 export function useAdminIncidents(params: AdminIncidentListParams) {
   return useQuery({
-    queryKey: adminIncidentKeys.list(params),
-    queryFn: () => listAdminIncidents(params),
+    ...adminIncidentsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

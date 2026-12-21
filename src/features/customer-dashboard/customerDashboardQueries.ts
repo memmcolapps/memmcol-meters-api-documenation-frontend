@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '../../lib/api/client'
 
 export type UsageByService = {
@@ -58,10 +58,16 @@ export const dashboardKeys = {
     ['dashboard', 'summary', params] as const,
 }
 
-export function useDashboardSummary(params: DashboardSummaryParams) {
-  return useQuery({
+export function dashboardSummaryQueryOptions(params: DashboardSummaryParams) {
+  return queryOptions({
     queryKey: dashboardKeys.summary(params),
     queryFn: () => getDashboardSummary(params),
+  })
+}
+
+export function useDashboardSummary(params: DashboardSummaryParams) {
+  return useQuery({
+    ...dashboardSummaryQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }

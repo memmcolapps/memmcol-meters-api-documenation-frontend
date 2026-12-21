@@ -28,9 +28,15 @@ import {
   useUpdateMeterIntegration,
   type MeterIntegrationSummary,
   type MeterIntegrationStatus,
+  meterIntegrationsQueryOptions,
 } from '../../../../features/admin-meters/adminMeterQueries'
+import { queryClient } from '../../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/meter-integration/')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(meterIntegrationsQueryOptions({ page: 1, limit: 20 }))
+  },
   component: MeterIntegrationPage,
 })
 

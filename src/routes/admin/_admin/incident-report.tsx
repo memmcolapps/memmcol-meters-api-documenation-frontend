@@ -13,6 +13,7 @@ import {
   type AdminIncidentSeverity,
   type AdminIncidentSortOrder,
   type AdminIncidentStatus,
+  adminIncidentsQueryOptions,
 } from '../../../features/admin-incidents/adminIncidentQueries'
 import {
   formatDateTime,
@@ -20,8 +21,13 @@ import {
   formatText,
   toList,
 } from '../../../lib/format'
+import { queryClient } from '../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/incident-report')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminIncidentsQueryOptions({ page: 1, limit: PAGE_SIZE, sortOrder: 'desc' }))
+  },
   component: IncidentReportPage,
 })
 

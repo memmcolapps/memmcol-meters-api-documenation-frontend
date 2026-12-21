@@ -1,11 +1,7 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '../../lib/api/client'
 import { publicMeterIntegrationKeys } from '../public-meter-integrations/publicMeterIntegrationQueries'
+import { patchCachedListItem } from '../../lib/optimistic'
 
 export type HlsSecurityConfig = {
   securityPolicy: string
@@ -605,10 +601,16 @@ export function useCreateMeterIntegration() {
   })
 }
 
-export function useMeterIntegrations(params: MeterIntegrationListParams) {
-  return useQuery({
+export function meterIntegrationsQueryOptions(params: MeterIntegrationListParams) {
+  return queryOptions({
     queryKey: meterIntegrationKeys.list(params),
     queryFn: () => listMeterIntegrations(params),
+  })
+}
+
+export function useMeterIntegrations(params: MeterIntegrationListParams) {
+  return useQuery({
+    ...meterIntegrationsQueryOptions(params),
     placeholderData: keepPreviousData,
   })
 }
@@ -651,22 +653,33 @@ export function useChangeMeterIntegrationStatus() {
 
   return useMutation({
     mutationFn: changeMeterIntegrationStatus,
-    onSuccess: async (integration) => {
+    // Show the new status at once; undo it if the server refuses.
+    onMutate: async ({ meterIntegrationId, status }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        meterIntegrationKeys.lists(),
+        meterIntegrationId,
+        { status },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    onSuccess: (integration) => {
       queryClient.setQueryData<MeterIntegration | undefined>(
         meterIntegrationKeys.detail(integration.id),
         (current) => (current ? { ...current, ...integration } : current),
       )
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: meterIntegrationKeys.lists(),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: meterIntegrationKeys.options(),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: publicMeterIntegrationKeys.all,
-        }),
-      ])
+    },
+    // Re-sync in the background; the action is done once the server agrees.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: meterIntegrationKeys.lists(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: meterIntegrationKeys.options(),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: publicMeterIntegrationKeys.all,
+      })
     },
   })
 }
@@ -728,8 +741,18 @@ export function useChangeObisCodeStatus(meterIntegrationId: string) {
   return useMutation({
     mutationFn: (input: ChangeObisCodeStatusInput) =>
       changeObisCodeStatus(meterIntegrationId, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
+    // Show the new status at once; undo it if the server refuses.
+    onMutate: async ({ obisCodeId, status }) => ({
+      rollback: await patchCachedListItem(
+        queryClient,
+        meterIntegrationKeys.obisCodes(meterIntegrationId),
+        obisCodeId,
+        { status },
+      ),
+    }),
+    onError: (_error, _input, context) => context?.rollback(),
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: meterIntegrationKeys.obisCodes(meterIntegrationId),
       })
     },

@@ -23,9 +23,15 @@ import {
   useCreateBillingPlan,
   useUpdateBillingPlan,
   type BillingPlan,
+  adminBillingPlansQueryOptions,
 } from '../../../../../features/billing/billingPlanQueries'
+import { queryClient } from '../../../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminBillingPlansQueryOptions({ page: 1, limit: 20 }, queryClient))
+  },
   component: SubscriptionManagementPage,
 })
 

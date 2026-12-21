@@ -5,10 +5,16 @@ import { DatePicker } from '../../../app/DatePicker'
 import {
   useAdminDashboardSummary,
   type AdminDashboardSummary,
+  adminDashboardSummaryQueryOptions,
 } from '../../../features/admin-dashboard/adminDashboardQueries'
 import { formatDateTime, formatNumber, formatText, toList } from '../../../lib/format'
+import { queryClient } from '../../../lib/queryClient'
 
 export const Route = createFileRoute('/admin/_admin/dashboard')({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(adminDashboardSummaryQueryOptions(yearRange(new Date())))
+  },
   component: AdminDashboardPage,
 })
 

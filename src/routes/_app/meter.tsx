@@ -24,9 +24,15 @@ import {
   type MeterStatus,
   useUploadBulkMeterCSV,
   type BulkUploadMeterResponse,
+  metersQueryOptions,
 } from "../../features/meters/meterQueries";
+import { queryClient } from "../../lib/queryClient";
 
 export const Route = createFileRoute("/_app/meter")({
+  // Warm this page's first query on hover or click; never waits for it.
+  loader: () => {
+    void queryClient.prefetchQuery(metersQueryOptions({ page: 1, pageSize: PAGE_SIZE, sortBy: "createdAt", sortOrder: "desc" }));
+  },
   component: MeterPage,
 });
 
