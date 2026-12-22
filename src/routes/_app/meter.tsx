@@ -554,6 +554,21 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
     });
   };
 
+  const handleNext = () => {
+    const validationErrors = validateMeterForm(form);
+    if (
+      form.meterTypeId &&
+      !meterTypes.some((meterType) => meterType.id === form.meterTypeId)
+    ) {
+      validationErrors.meterTypeId = "Select a valid meter type.";
+    }
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      return;
+    }
+    setStep(2);
+  };
+
   const handleSubmit = async () => {
     const validationErrors = validateMeterForm(form);
     if (
@@ -561,6 +576,9 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
       !meterTypes.some((meterType) => meterType.id === form.meterTypeId)
     ) {
       validationErrors.meterTypeId = "Select a valid meter type.";
+    }
+    if (form.tariffType === "DUAL_TARIFF") {
+      Object.assign(validationErrors, validateDualKeyChangeForm(form));
     }
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
@@ -590,8 +608,8 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               newKrn: Number(form.dualNewKrn),
               oldSgc: Number(form.dualOldSgc),
               newSgc: Number(form.dualNewSgc),
-              oldTariffIndex: Number(form.oldTariffIndex),
-              newTariffIndex: Number(form.newTariffIndex),
+              oldTariffIndex: Number(form.dualOldTariffIndex),
+              newTariffIndex: Number(form.dualNewTariffIndex),
             }
           : null,
     };
@@ -867,7 +885,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                     meterTypesQuery.isError ||
                     meterTypes.length === 0
                   }
-                  onClick={() => setStep(2)}
+                  onClick={handleNext}
                 >
                   Next
                 </button>
@@ -889,7 +907,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualOldSgc", e.target.value)}
                 />
               </Field>
-              <Field label="New SGC" required error={fieldErrors.newSgc}>
+              <Field label="New SGC" required error={fieldErrors.dualNewSgc}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -900,7 +918,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualNewSgc", e.target.value)}
                 />
               </Field>
-              <Field label="Old KRN" required error={fieldErrors.oldKrn}>
+              <Field label="Old KRN" required error={fieldErrors.dualOldKrn}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -911,7 +929,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualOldKrn", e.target.value)}
                 />
               </Field>
-              <Field label="New KRN" required error={fieldErrors.newKrn}>
+              <Field label="New KRN" required error={fieldErrors.dualNewKrn}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -925,7 +943,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               <Field
                 label="Old Tariff Index"
                 required
-                error={fieldErrors.oldTariffIndex}
+                error={fieldErrors.dualOldTariffIndex}
               >
                 <input
                   className="modal-input"
@@ -940,7 +958,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               <Field
                 label="New Tariff Index"
                 required
-                error={fieldErrors.newTariffIndex}
+                error={fieldErrors.dualNewTariffIndex}
               >
                 <input
                   className="modal-input"
