@@ -20,6 +20,9 @@ import {
 import { formatNaira, formatNumber } from '../../lib/format'
 import { queryClient } from '../../lib/queryClient'
 
+const SALES_EMAIL = 'software@memmcol.com'
+const EMAIL_CTAS: ReadonlySet<string> = new Set(['get started', 'contact sales'])
+
 // Checkout returns the customer here with the purchase to report on.
 const billingSearchSchema = z.object({
   purchase: z.string().optional(),
@@ -275,16 +278,25 @@ function BillingPage() {
                       </li>
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    className="btn-primary btn-block plan-cta"
-                    disabled={purchasingPlanId !== null}
-                    onClick={() => void buy(plan)}
-                  >
-                    {purchasingPlanId === plan.id
-                      ? 'Redirecting to checkout…'
-                      : plan.cta}
-                  </button>
+                  {EMAIL_CTAS.has(plan.cta.trim().toLowerCase()) ? (
+                    <a
+                      className="btn-primary btn-block plan-cta flex items-center justify-center"
+                      href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`Enquiry about the ${plan.name} plan`)}`}
+                    >
+                      {plan.cta}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-primary btn-block plan-cta"
+                      disabled={purchasingPlanId !== null}
+                      onClick={() => void buy(plan)}
+                    >
+                      {purchasingPlanId === plan.id
+                        ? 'Redirecting to checkout…'
+                        : plan.cta}
+                    </button>
+                  )}
                 </article>
               ))}
             </section>

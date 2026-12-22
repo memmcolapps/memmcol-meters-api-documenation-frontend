@@ -1371,6 +1371,18 @@ h1 {
   font-weight: 600;
   cursor: pointer;
 }
+a.btn-primary {
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+a.btn-primary:hover,
+a.btn-primary:focus,
+a.btn-primary:visited {
+  color: #ffffff;
+  text-decoration: none;
+}
 
 .btn-primary:hover {
   background: #0c4128;
