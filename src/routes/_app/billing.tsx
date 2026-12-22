@@ -280,8 +280,9 @@ function BillingPage() {
                   </ul>
                   {EMAIL_CTAS.has(plan.cta.trim().toLowerCase()) ? (
                     <a
-                      className="btn-primary btn-block plan-cta flex items-center justify-center"
+                      className="btn-primary btn-block plan-cta"
                       href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`Enquiry about the ${plan.name} plan`)}`}
+                    aria-disabled={purchasingPlanId !== null}
                     >
                       {plan.cta}
                     </a>

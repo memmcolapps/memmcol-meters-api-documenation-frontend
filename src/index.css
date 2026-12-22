@@ -1384,6 +1384,16 @@ a.btn-primary:visited {
   text-decoration: none;
 }
 
+.btn-primary:disabled,
+.btn-primary[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+a.btn-primary[aria-disabled="true"] {
+  pointer-events: none;
+}
+
 .btn-primary:hover {
   background: #0c4128;
 }
@@ -2092,7 +2102,9 @@ a.btn-primary:visited {
   background: #f0f2f0;
   color: var(--app-text);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .modal-back:hover:not(:disabled) {
@@ -2252,7 +2264,7 @@ a.btn-primary:visited {
 }
 
 .cell-truncate {
-  max-width: 240px;     
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2894,7 +2906,7 @@ a.btn-primary:visited {
 }
 
 .modal-select.is-placeholder {
-  color: #6b7280; 
+  color: #6b7280;
 }
 
 .modal-select option {
