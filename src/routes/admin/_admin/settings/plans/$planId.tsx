@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { PlanFormModal, NigeriaFlagIcon } from '../../../../../app/PlanFormModal'
+import { BackIcon } from '../../../../../app/icons'
 import { useToast } from '../../../../../app/toastContext'
 import { formatAddedDate } from '../../../../../app/adminMeters'
 import { formatNumber } from '../../../../../lib/format'
@@ -69,6 +70,9 @@ function PlanViewPage() {
     return (
       <div className="dash">
         <header className="dash-head">
+          <Link to="/admin/settings/plans" className="page-back">
+            <BackIcon /> Back to plans
+          </Link>
           <h1 className="dash-title">Plans &amp; Pricing</h1>
           <p className="dash-subtitle">This plan could not be found.</p>
         </header>
@@ -79,6 +83,9 @@ function PlanViewPage() {
   return (
     <div className="dash">
       <header className="dash-head">
+        <Link to="/admin/settings/plans" className="page-back">
+          <BackIcon /> Back to plans
+        </Link>
         <h1 className="dash-title">Plans &amp; Pricing</h1>
         <p className="dash-subtitle">
           Manage customer subscriptions, plans, and API access.

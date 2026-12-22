@@ -7,6 +7,7 @@ import { useUpdateAdminProfile, useChangeAdminPassword } from '../../../../featu
 import { useToast } from '../../../../app/toastContext'
 import { getApiErrorMessage } from '../../../../lib/api/client'
 import { CloseIcon, EyeIcon, EyeOffIcon } from '../../../../app/icons'
+import { ModalBackButton } from '../../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/settings/profile')({
   component: AdminProfilePage,
@@ -139,6 +140,7 @@ function EditProfileModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="edit-title" className="modal-title">
             Edit Profile
           </h2>
@@ -210,6 +212,7 @@ function ResetPasswordModal({ onClose }: { onClose: () => void }) {
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reset-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="reset-title" className="modal-title">
             Reset Password
           </h2>

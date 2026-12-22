@@ -31,6 +31,7 @@ import { queryClient } from "../../lib/queryClient";
 import { SortOrderSelect } from "../../app/SortOrderSelect";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, KebabIcon, PlusIcon, SearchIcon } from "../../app/icons";
 import { clickableRow } from "../../app/clickableRow";
+import { ModalBackButton } from "../../app/ModalBackButton";
 
 export const Route = createFileRoute("/_app/meter")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -639,6 +640,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
     >
       <div className="modal modal--wide" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={step === 2 ? () => setStep(1) : requestClose} disabled={isSubmitting} />
           <div>
             <h2 id="add-meter-title" className="modal-title">
               Add new meter
@@ -1011,6 +1013,7 @@ const dialogStyle: React.CSSProperties = {
 
 const detailHeaderStyle: React.CSSProperties = {
   display: "flex",
+  gap: 12,
   justifyContent: "space-between",
   alignItems: "center",
   marginBottom: 24,
@@ -1090,6 +1093,7 @@ function MeterDetailsDialog({
     >
       <div style={dialogStyle} ref={modalRef}>
         <div style={detailHeaderStyle}>
+          <ModalBackButton onClick={onClose} />
           <h2 id="meter-details-title" style={detailTitleStyle}>
             Meter Details
           </h2>
@@ -1239,6 +1243,7 @@ function EditMeterModal({
       >
         <div className="modal" ref={modalRef}>
           <div className="modal-head">
+            <ModalBackButton onClick={onClose} />
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
             </h2>
@@ -1267,6 +1272,7 @@ function EditMeterModal({
       >
         <div className="modal" ref={modalRef}>
           <div className="modal-head">
+            <ModalBackButton onClick={onClose} />
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
             </h2>
@@ -1474,6 +1480,7 @@ function EditMeterForm({
     >
       <div className="modal modal--wide" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={step === 2 ? () => setStep(1) : requestClose} disabled={isSubmitting} />
           <div>
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
@@ -1850,6 +1857,7 @@ function DeleteMeterModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="delete-meter-title" className="modal-title">
             Confirm Action
           </h2>
@@ -1961,6 +1969,7 @@ function BulkUploadModal({ onClose }: { onClose: () => void }) {
     <div className="modal-overlay">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={uploadMutation.isPending} />
           <span className="modal-title">Upload File</span>
           <button
             className="modal-close"

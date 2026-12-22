@@ -27,6 +27,7 @@ import { SortOrderSelect } from "../../../../app/SortOrderSelect";
 import { defaultSortOrder, sortKindFor } from "../../../../lib/sort";
 import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from "../../../../app/icons";
 import { clickableRow } from "../../../../app/clickableRow";
+import { ModalBackButton } from "../../../../app/ModalBackButton";
 
 type ApiFormValues = {
   name: string;
@@ -605,6 +606,7 @@ function DeprecateApiModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <h2 id="deprecate-api-title" className="modal-title">
             Deprecate API
           </h2>
@@ -765,6 +767,7 @@ function ApiFormModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={step === 2 ? () => setStep(1) : onClose} disabled={isSubmitting} />
           <h2 id="api-form-title" className="modal-title">
             {title}
           </h2>

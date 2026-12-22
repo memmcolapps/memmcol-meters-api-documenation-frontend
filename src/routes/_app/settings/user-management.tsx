@@ -22,6 +22,7 @@ import {
 } from '../../../features/auth/schemas'
 import { getApiErrorMessage } from '../../../lib/api/client'
 import { CloseIcon, PlusIcon } from '../../../app/icons'
+import { ModalBackButton } from '../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/_app/settings/user-management')({
   component: UserManagementPage,
@@ -237,6 +238,7 @@ function InviteMemberModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="invite-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="invite-title" className="modal-title">Invite Member</h2>
           <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
             <CloseIcon />
@@ -325,6 +327,7 @@ function LeaveConfirmationModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="leave-title" className="modal-title">Confirm Action</h2>
           <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
             <CloseIcon />
@@ -390,6 +393,7 @@ function RemoveConfirmationModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="remove-title" className="modal-title">Confirm Action</h2>
           <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
             <CloseIcon />

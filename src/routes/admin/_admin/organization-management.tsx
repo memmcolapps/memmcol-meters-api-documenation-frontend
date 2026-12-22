@@ -38,8 +38,9 @@ import {
 import { queryClient } from '../../../lib/queryClient'
 import { SortOrderSelect } from '../../../app/SortOrderSelect'
 import { defaultSortOrder, sortKindFor } from '../../../lib/sort'
-import { CloseIcon, KebabIcon } from '../../../app/icons'
+import { BackIcon, CloseIcon, KebabIcon } from '../../../app/icons'
 import { clickableRow } from '../../../app/clickableRow'
+import { ModalBackButton } from '../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/organization-management')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -544,6 +545,7 @@ function AddOrganisationModal({ onClose }: { onClose: () => void }) {
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={createOrganisation.isPending} />
           <h2 id="add-organisation-title" className="modal-title">
             Add Organization
           </h2>
@@ -715,6 +717,7 @@ function AssignCreditsModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={adjustCredits.isPending} />
           <div>
             <h2 id="assign-credits-title" className="modal-title">
               Assign Credits
@@ -884,6 +887,7 @@ function DeductCreditsModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={deductCredits.isPending} />
           <div>
             <h2 id="deduct-credits-title" className="modal-title">
               Deduct Credits
@@ -1025,6 +1029,7 @@ function SuspendOrganisationModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <h2 id="suspend-organisation-title" className="modal-title">
             Suspend Organization
           </h2>
@@ -1198,6 +1203,7 @@ function OrganisationRowActions({
 
 function OrganisationView({
   organisation,
+  onBack,
 }: {
   organisation: AdminOrganisation
   onBack: () => void
@@ -1272,6 +1278,9 @@ function OrganisationView({
   return (
     <div className="dash org-view">
       <header className="dash-head org-view-heading">
+        <button type="button" className="page-back" onClick={onBack}>
+          <BackIcon /> Back to organizations
+        </button>
         <h1 className="dash-title">Organization View</h1>
         <p className="dash-subtitle">
           Manage other organization information
@@ -1543,6 +1552,7 @@ function OrganisationMeterDetails({
     >
       <div className="org-meter-detail-modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2
             id="meter-details-title"
             className="org-meter-detail-title"

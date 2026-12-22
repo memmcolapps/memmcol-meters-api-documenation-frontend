@@ -5,6 +5,7 @@ import { useAdminOrganisations } from '../features/admin-organisations/adminOrga
 import { useAdminBillingPlans } from '../features/billing/billingPlanQueries'
 import type { LogManualBillingPurchaseInput } from '../features/billing/billingPurchaseQueries'
 import { CloseIcon } from './icons'
+import { ModalBackButton } from './ModalBackButton'
 
 export type LogPaymentFormField = 'orgId' | 'planId' | 'amount' | 'credit'
 
@@ -64,6 +65,7 @@ export function LogPaymentFormModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="log-payment-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <h2 id="log-payment-title" className="modal-title">
             Log Payment
           </h2>

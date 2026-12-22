@@ -2067,6 +2067,41 @@ h1 {
   color: var(--app-text);
 }
 
+.modal-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f0f2f0;
+  color: var(--app-text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.modal-back:hover:not(:disabled) {
+  background: #e3e7e4;
+}
+
+.modal-back:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.modal-back:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Keep the title beside the back button and the close button at the far end */
+.modal-back + * {
+  flex: 1;
+  min-width: 0;
+}
+
 .modal-close {
   display: inline-flex;
   border: none;
@@ -4723,8 +4758,9 @@ h1 {
   gap: 0.3rem;
 }
 
-.org-view-back {
-  display: inline-flex;
+/* Returns from a detail page to its list */
+.page-back {
+  display: flex;
   align-items: center;
   gap: 0.25rem;
   width: fit-content;
@@ -4736,10 +4772,11 @@ h1 {
   color: var(--app-muted);
   font: inherit;
   font-size: 0.9rem;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.org-view-back:hover {
+.page-back:hover {
   background: #f0f2f0;
   color: var(--app-text);
 }

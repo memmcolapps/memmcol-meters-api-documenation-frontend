@@ -33,6 +33,7 @@ import {
 import { queryClient } from '../../../../lib/queryClient'
 import { ChevronRightIcon, ClipboardIcon, KebabIcon, PencilIcon, PlusCircleIcon, PlusIcon, SearchIcon, TrashIcon } from '../../../../app/icons'
 import { clickableRow } from '../../../../app/clickableRow'
+import { ModalBackButton } from '../../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/meter-integration/')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -573,6 +574,7 @@ function EditMeterIntegrationModal({
       <div className="modal-overlay" role="dialog" aria-modal="true">
         <div className="modal">
           <div className="modal-head">
+            <ModalBackButton onClick={onClose} />
             <h2 className="modal-title">Edit Meter</h2>
             <button
               type="button"
@@ -734,6 +736,7 @@ function DeprecateMeterIntegrationModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <div>
             <h2 id="deprecate-meter-title" className="modal-title">
               Deprecate Meter
