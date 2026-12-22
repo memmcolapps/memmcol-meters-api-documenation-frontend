@@ -25,6 +25,7 @@ import { queryClient } from '../../../lib/queryClient'
 import { SortOrderSelect } from '../../../app/SortOrderSelect'
 import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from '../../../app/icons'
+import { ModalBackButton } from '../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/incident-report')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -334,6 +335,7 @@ function ResolveIncidentModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="resolve-incident-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <div>
             <h2 id="resolve-incident-title" className="modal-title">
               Resolve Incident

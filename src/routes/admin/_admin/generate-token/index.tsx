@@ -24,6 +24,7 @@ import {
 import { queryClient } from "../../../../lib/queryClient";
 import { KebabIcon, PlusCircleIcon } from "../../../../app/icons";
 import { clickableRow } from "../../../../app/clickableRow";
+import { ModalBackButton } from "../../../../app/ModalBackButton";
 
 export const Route = createFileRoute("/admin/_admin/generate-token/")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -464,6 +465,7 @@ function TokenDetailsModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <div>
             <h2 id="view-token-details-title" className="modal-title">
               View Token Details

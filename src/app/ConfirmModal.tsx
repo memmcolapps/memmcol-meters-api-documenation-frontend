@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useDismiss } from './useDismiss'
 import { CloseIcon } from './icons'
+import { ModalBackButton } from './ModalBackButton'
 
 export function ConfirmModal({
   message,
@@ -27,6 +28,7 @@ export function ConfirmModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <h2 id="confirm-title" className="modal-title">
             Confirm Action
           </h2>

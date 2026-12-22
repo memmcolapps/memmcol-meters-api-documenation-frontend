@@ -28,6 +28,7 @@ import {
 import { queryClient } from '../../../../../lib/queryClient'
 import { BadgeCheckIcon, ClipboardIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from '../../../../../app/icons'
 import { clickableRow } from '../../../../../app/clickableRow'
+import { ModalBackButton } from '../../../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/settings/plans/')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -455,6 +456,7 @@ function DeactivatePlanModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deactivate-plan-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <div>
             <h2 id="deactivate-plan-title" className="modal-title">Deactivate plan</h2>
             <p className="modal-subtitle">{plan.name} will no longer be available for new purchases.</p>

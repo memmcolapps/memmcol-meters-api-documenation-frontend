@@ -15,6 +15,7 @@ import {
   type ApiKey,
 } from "../../../features/api-keys/apiKeyQueries";
 import { CloseIcon, PlusIcon } from "../../../app/icons";
+import { ModalBackButton } from "../../../app/ModalBackButton";
 
 export const Route = createFileRoute("/_app/settings/api-keys")({
   component: ApiKeysPage,
@@ -278,6 +279,9 @@ function ApiKeysPage() {
         >
           <div className="modal" ref={modalRef}>
             <div className="modal-head">
+              {step === "form" ? (
+                <ModalBackButton onClick={closeModal} disabled={isSubmitting} />
+              ) : null}
               <h2 id="modal-title" className="modal-title">
                 Generate API Key
               </h2>

@@ -31,6 +31,7 @@ import { queryClient } from "../../lib/queryClient";
 import { SortOrderSelect } from "../../app/SortOrderSelect";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, KebabIcon, PlusIcon, SearchIcon } from "../../app/icons";
 import { clickableRow } from "../../app/clickableRow";
+import { ModalBackButton } from "../../app/ModalBackButton";
 
 export const Route = createFileRoute("/_app/meter")({
   // Warm this page's first query on hover or click; never waits for it.
@@ -553,6 +554,21 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
     });
   };
 
+  const handleNext = () => {
+    const validationErrors = validateMeterForm(form);
+    if (
+      form.meterTypeId &&
+      !meterTypes.some((meterType) => meterType.id === form.meterTypeId)
+    ) {
+      validationErrors.meterTypeId = "Select a valid meter type.";
+    }
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      return;
+    }
+    setStep(2);
+  };
+
   const handleSubmit = async () => {
     const validationErrors = validateMeterForm(form);
     if (
@@ -560,6 +576,9 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
       !meterTypes.some((meterType) => meterType.id === form.meterTypeId)
     ) {
       validationErrors.meterTypeId = "Select a valid meter type.";
+    }
+    if (form.tariffType === "DUAL_TARIFF") {
+      Object.assign(validationErrors, validateDualKeyChangeForm(form));
     }
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
@@ -589,8 +608,8 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               newKrn: Number(form.dualNewKrn),
               oldSgc: Number(form.dualOldSgc),
               newSgc: Number(form.dualNewSgc),
-              oldTariffIndex: Number(form.oldTariffIndex),
-              newTariffIndex: Number(form.newTariffIndex),
+              oldTariffIndex: Number(form.dualOldTariffIndex),
+              newTariffIndex: Number(form.dualNewTariffIndex),
             }
           : null,
     };
@@ -639,6 +658,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
     >
       <div className="modal modal--wide" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={step === 2 ? () => setStep(1) : requestClose} disabled={isSubmitting} />
           <div>
             <h2 id="add-meter-title" className="modal-title">
               Add new meter
@@ -865,7 +885,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                     meterTypesQuery.isError ||
                     meterTypes.length === 0
                   }
-                  onClick={() => setStep(2)}
+                  onClick={handleNext}
                 >
                   Next
                 </button>
@@ -887,7 +907,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualOldSgc", e.target.value)}
                 />
               </Field>
-              <Field label="New SGC" required error={fieldErrors.newSgc}>
+              <Field label="New SGC" required error={fieldErrors.dualNewSgc}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -898,7 +918,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualNewSgc", e.target.value)}
                 />
               </Field>
-              <Field label="Old KRN" required error={fieldErrors.oldKrn}>
+              <Field label="Old KRN" required error={fieldErrors.dualOldKrn}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -909,7 +929,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => set("dualOldKrn", e.target.value)}
                 />
               </Field>
-              <Field label="New KRN" required error={fieldErrors.newKrn}>
+              <Field label="New KRN" required error={fieldErrors.dualNewKrn}>
                 <input
                   className="modal-input"
                   inputMode="numeric"
@@ -923,7 +943,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               <Field
                 label="Old Tariff Index"
                 required
-                error={fieldErrors.oldTariffIndex}
+                error={fieldErrors.dualOldTariffIndex}
               >
                 <input
                   className="modal-input"
@@ -938,7 +958,7 @@ function AddMeterModal({ onClose }: { onClose: () => void }) {
               <Field
                 label="New Tariff Index"
                 required
-                error={fieldErrors.newTariffIndex}
+                error={fieldErrors.dualNewTariffIndex}
               >
                 <input
                   className="modal-input"
@@ -1011,6 +1031,7 @@ const dialogStyle: React.CSSProperties = {
 
 const detailHeaderStyle: React.CSSProperties = {
   display: "flex",
+  gap: 12,
   justifyContent: "space-between",
   alignItems: "center",
   marginBottom: 24,
@@ -1090,6 +1111,7 @@ function MeterDetailsDialog({
     >
       <div style={dialogStyle} ref={modalRef}>
         <div style={detailHeaderStyle}>
+          <ModalBackButton onClick={onClose} />
           <h2 id="meter-details-title" style={detailTitleStyle}>
             Meter Details
           </h2>
@@ -1239,6 +1261,7 @@ function EditMeterModal({
       >
         <div className="modal" ref={modalRef}>
           <div className="modal-head">
+            <ModalBackButton onClick={onClose} />
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
             </h2>
@@ -1267,6 +1290,7 @@ function EditMeterModal({
       >
         <div className="modal" ref={modalRef}>
           <div className="modal-head">
+            <ModalBackButton onClick={onClose} />
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
             </h2>
@@ -1474,6 +1498,7 @@ function EditMeterForm({
     >
       <div className="modal modal--wide" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={step === 2 ? () => setStep(1) : requestClose} disabled={isSubmitting} />
           <div>
             <h2 id="edit-meter-title" className="modal-title">
               Edit meter
@@ -1850,6 +1875,7 @@ function DeleteMeterModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="delete-meter-title" className="modal-title">
             Confirm Action
           </h2>
@@ -1961,6 +1987,7 @@ function BulkUploadModal({ onClose }: { onClose: () => void }) {
     <div className="modal-overlay">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={uploadMutation.isPending} />
           <span className="modal-title">Upload File</span>
           <button
             className="modal-close"

@@ -4,7 +4,7 @@ import {
   useState,
 } from "react";
 import { useDebouncedSearch } from "../../../../app/useDebouncedValue";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { AsyncState } from "../../../../app/AsyncState";
 import { useAnchoredMenu } from "../../../../app/useAnchoredMenu";
 import { useDismiss } from "../../../../app/useDismiss";
@@ -38,7 +38,8 @@ import {
   type ObisUploadMode,
   type UploadObisCodesInput,
 } from "../../../../features/admin-meters/adminMeterQueries";
-import { CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from "../../../../app/icons";
+import { BackIcon, CloseIcon, KebabIcon, PencilIcon, PlusIcon, SearchIcon } from "../../../../app/icons";
+import { ModalBackButton } from "../../../../app/ModalBackButton";
 import { queryClient } from "../../../../lib/queryClient";
 import { meterIntegrationQueryOptions, obisCodesQueryOptions } from "../../../../features/admin-meters/adminMeterQueries";
 
@@ -72,13 +73,18 @@ function MeterViewPage() {
   const meterQuery = useMeterIntegration(meterId);
 
   return (
-    <AsyncState
-      isPending={meterQuery.isPending}
-      error={meterQuery.error}
-      onRetry={() => void meterQuery.refetch()}
-    >
-      {meterQuery.data ? <MeterView meter={meterQuery.data} /> : null}
-    </AsyncState>
+    <>
+      <Link to="/admin/meter-integration" className="page-back">
+        <BackIcon /> Back to meters
+      </Link>
+      <AsyncState
+        isPending={meterQuery.isPending}
+        error={meterQuery.error}
+        onRetry={() => void meterQuery.refetch()}
+      >
+        {meterQuery.data ? <MeterView meter={meterQuery.data} /> : null}
+      </AsyncState>
+    </>
   );
 }
 
@@ -963,6 +969,7 @@ function ViewObisCodeModal({
     >
       <div className="modal view-modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <div>
             <h2 id="view-obis-code-title" className="modal-title">
               View Profile OBIS Code
@@ -1065,6 +1072,7 @@ function ViewRealtimeObisCodeModal({
     >
       <div className="modal view-modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <div>
             <h2 id="view-obis-code-title" className="modal-title">
               View Real-time OBIS Code
@@ -1165,6 +1173,7 @@ export function ConfirmObisModal({
     >
       <div className="modal confirm-modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <h2 id="confirm-obis-title" className="modal-title">
             Confirm OBIS
           </h2>
@@ -1255,6 +1264,7 @@ function DeprecateObisCodeModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onCancel} disabled={isSubmitting} />
           <div>
             <h2 id="deprecate-obis-code-title" className="modal-title">
               Deprecate OBIS code
@@ -1576,6 +1586,7 @@ function ObisUploadModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <div>
             <h2 id="obis-upload-title" className="modal-title">
               Upload OBIS/action codes
@@ -1838,6 +1849,7 @@ export function ObisFormModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <h2 id="obis-form-title" className="modal-title">
             {title}
           </h2>

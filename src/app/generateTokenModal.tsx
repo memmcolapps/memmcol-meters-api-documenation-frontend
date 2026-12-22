@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useDismiss } from "./useDismiss";
+import { ModalBackButton } from "./ModalBackButton";
 import type {
   GenerateTokenInput,
   GeneratedToken,
@@ -61,6 +62,7 @@ export function GenerateTokenModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <div>
             <h2 id="generate-token-title" className="modal-title">
               Generate Tokens

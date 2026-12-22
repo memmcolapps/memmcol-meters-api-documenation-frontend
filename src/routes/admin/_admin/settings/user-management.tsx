@@ -17,6 +17,7 @@ import {
 } from '../../../../features/admin-users/adminUserQueries'
 import { getApiErrorMessage } from '../../../../lib/api/client'
 import { CloseIcon, PlusIcon } from '../../../../app/icons'
+import { ModalBackButton } from '../../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/settings/user-management')({
   component: UserManagementPage,
@@ -323,6 +324,7 @@ function EditMemberModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-member-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={updateRole.isPending} />
           <h2 id="edit-member-title" className="modal-title">
             Edit Member
           </h2>
@@ -406,6 +408,7 @@ function MemberFormModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="member-form-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <h2 id="member-form-title" className="modal-title">
             {title}
           </h2>

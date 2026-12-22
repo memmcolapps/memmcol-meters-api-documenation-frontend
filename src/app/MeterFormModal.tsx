@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useDismiss } from './useDismiss'
 import type { SupportedMeter } from './adminMeters'
 import { CloseIcon } from './icons'
+import { ModalBackButton } from './ModalBackButton'
 
 export type MeterFormValues = Pick<
   SupportedMeter,
@@ -109,6 +110,7 @@ export function MeterFormModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="meter-form-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <div>
             <h2 id="meter-form-title" className="modal-title">
               {title}
@@ -414,6 +416,7 @@ export function LlsSecurityDialog({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="lls-security-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onBack} disabled={isSubmitting} />
           <div>
             <h2 id="lls-security-title" className="modal-title">
               {title}
@@ -546,6 +549,7 @@ export function HlsSecurityDialog({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="hls-security-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onBack} disabled={isSubmitting} />
           <div>
             <h2 id="hls-security-title" className="modal-title">
               {title}

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { AsyncState } from "../../../../app/AsyncState";
+import { BackIcon } from "../../../../app/icons";
 import { useToast } from "../../../../app/toastContext";
 import { PLACEHOLDER, formatJson } from "../../../../lib/format";
 import {
@@ -51,15 +52,20 @@ function ApiViewPage() {
   );
 
   return (
-    <AsyncState
-      isPending={apiQuery.isPending}
-      error={apiQuery.error}
-      onRetry={() => void apiQuery.refetch()}
-    >
-      {apiQuery.data ? (
-        <ApiView api={apiQuery.data} positionCount={positionCount} />
-      ) : null}
-    </AsyncState>
+    <>
+      <Link to="/admin/api-management" className="page-back">
+        <BackIcon /> Back to APIs
+      </Link>
+      <AsyncState
+        isPending={apiQuery.isPending}
+        error={apiQuery.error}
+        onRetry={() => void apiQuery.refetch()}
+      >
+        {apiQuery.data ? (
+          <ApiView api={apiQuery.data} positionCount={positionCount} />
+        ) : null}
+      </AsyncState>
+    </>
   );
 }
 

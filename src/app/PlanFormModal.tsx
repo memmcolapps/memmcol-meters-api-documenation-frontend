@@ -7,6 +7,7 @@ import {
   type PlanFormValues,
 } from './adminPlans'
 import { CloseIcon } from './icons'
+import { ModalBackButton } from './ModalBackButton'
 
 export function PlanFormModal({
   title,
@@ -97,6 +98,7 @@ export function PlanFormModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="plan-form-title">
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} disabled={isSubmitting} />
           <h2 id="plan-form-title" className="modal-title">
             {title}
           </h2>

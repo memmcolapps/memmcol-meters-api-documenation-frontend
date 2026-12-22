@@ -19,6 +19,7 @@ import { queryClient } from '../../../lib/queryClient'
 import { SortOrderSelect } from '../../../app/SortOrderSelect'
 import { endOfDayIso, startOfDayIso } from '../../../lib/dates'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from '../../../app/icons'
+import { ModalBackButton } from '../../../app/ModalBackButton'
 
 export const Route = createFileRoute('/admin/_admin/audit-logs')({
   // Warm this page's first query on hover or click; never waits for it.
@@ -212,6 +213,7 @@ function AuditLogDetailsModal({
     >
       <div className="modal" ref={modalRef}>
         <div className="modal-head">
+          <ModalBackButton onClick={onClose} />
           <h2 id="audit-log-details-title" className="modal-title">
             View Details
           </h2>
